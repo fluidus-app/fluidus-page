@@ -205,7 +205,7 @@ section{padding:56px 0}
 <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
 </button>
-<a class="btn sec s dl" href="https://github.com/virensahti-nl/fluidus/releases/latest" target="_blank" rel="noopener noreferrer">Latest release</a>
+<a class="btn sec s dl" data-link="latest" href="#" target="_blank" rel="noopener noreferrer">Latest release</a>
 <a class="btn s desktop-only" href="#install">Install</a>
 <button type="button" class="btn sec s menu" id="menu" aria-expanded="false" aria-controls="links">Menu</button>
 </div>
@@ -222,7 +222,7 @@ section{padding:56px 0}
 <p class="lead">Fluidus is an end-to-end encrypted messenger for the terminal. It runs on your LAN or routed overlay with no cloud servers, no accounts, and no telemetry.</p>
 <div class="cta">
 <a class="btn mobile-only" href="#install">Install Fluidus</a>
-<a class="btn sec" href="https://github.com/virensahti-nl/fluidus" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+<a class="btn sec" data-link="source" href="#" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
 </div>
 </div>
 <aside class="glance" aria-label="At a glance">
@@ -379,21 +379,21 @@ section{padding:56px 0}
 </div>
 <div id="p-win" role="tabpanel" aria-labelledby="t-win">
 <div class="dlrow">
-<a class="btn" href="https://github.com/virensahti-nl/fluidus-install/raw/main/Fluidus-Setup.exe" download="Fluidus-Setup.exe" rel="noopener noreferrer">Download for Windows</a>
+<a class="btn" data-link="windows" href="#" download="Fluidus-Setup.exe" rel="noopener noreferrer">Download for Windows</a>
 <span>Fluidus-Setup.exe · x86_64</span>
 </div>
 </div>
 <div id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/macos.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c" data-cmd="macos"></span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/linux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c" data-cmd="linux"></span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-termux" role="tabpanel" aria-labelledby="t-termux" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/termux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c" data-cmd="termux"></span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-pip" role="tabpanel" aria-labelledby="t-pip" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">pip install fluidus</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c" data-cmd="pip"></span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install fluidus</code> or install from source.</div>
 </div>
@@ -405,15 +405,39 @@ section{padding:56px 0}
 <div class="wrap foot">
 <div>Fluidus <span data-version></span> · Local network only · No cloud · No trackers</div>
 <nav class="fl" aria-label="Footer">
-<a href="https://github.com/virensahti-nl/fluidus" target="_blank" rel="noopener noreferrer">GitHub</a>
-<a href="https://github.com/virensahti-nl/fluidus/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-<a href="https://github.com/virensahti-nl/fluidus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+<a data-link="source" href="#" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a data-link="releases" href="#" target="_blank" rel="noopener noreferrer">Releases</a>
+<a data-link="license" href="#" target="_blank" rel="noopener noreferrer">MIT License</a>
 </nav>
 </div>
 </footer>
 
 <script>
-const APP = { version: "1.0.0" };
+const APP = { version: "1.0.0", owner: "fluidus-app", repo: "fluidus", installRepo: "fluidus-install" };
+
+const GH = `https://github.com/${APP.owner}/${APP.repo}`;
+const RAW = `https://raw.githubusercontent.com/${APP.owner}/${APP.installRepo}/main`;
+const urls = {
+  latest: `${GH}/releases/latest`,
+  source: GH,
+  releases: `${GH}/releases`,
+  license: `${GH}/blob/main/LICENSE`,
+  windows: `https://github.com/${APP.owner}/${APP.installRepo}/raw/main/Fluidus-Setup.exe`
+};
+const cmds = {
+  macos: `curl -sSL ${RAW}/macos.sh | bash`,
+  linux: `curl -sSL ${RAW}/linux.sh | bash`,
+  termux: `curl -sSL ${RAW}/termux.sh | bash`,
+  pip: "pip install fluidus"
+};
+
+document.querySelectorAll("[data-link]").forEach((el) => {
+  const url = urls[el.dataset.link];
+  if (url) el.href = url;
+});
+document.querySelectorAll("[data-cmd]").forEach((el) => {
+  el.textContent = cmds[el.dataset.cmd] || "";
+});
 
 const features = [
   ["Terminal native", "Built with Python and Textual. No web views or Electron overhead — keyboard shortcuts, slash commands, message history, and 500-message pagination."],
