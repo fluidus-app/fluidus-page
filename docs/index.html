@@ -1,623 +1,330 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LANMess — Local Encrypted Terminal Messenger</title>
-    <meta name="description" content="A LAN-native, end-to-end encrypted terminal messenger. No cloud, no internet, zero telemetry. Built with X25519, AES-256-GCM, and Argon2id.">
-    <meta name="theme-color" content="#0a0908">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        obsidian: '#0a0908',
-                        surface: '#14110f',
-                        gold: { 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309' },
-                        bronze: { 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c' }
-                    },
-                    fontFamily: {
-                        sans: ['Outfit', 'system-ui', 'sans-serif'],
-                        mono: ['Fira Code', 'monospace'],
-                    },
-                    animation: {
-                        'scan': 'scan 6s linear infinite',
-                        'marquee': 'marquee 30s linear infinite'
-                    },
-                    keyframes: {
-                        scan: { '0%': { transform: 'translateY(-100%)' }, '100%': { transform: 'translateY(100%)' } },
-                        marquee: { '0%': { transform: 'translateX(0%)' }, '100%': { transform: 'translateX(-50%)' } }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-        html { scroll-behavior: smooth; overflow-x: hidden; }
-        body {
-            font-family: 'Outfit', sans-serif;
-            background-color: #0a0908;
-            color: #f5f5f4;
-            overflow-x: hidden;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-        }
-        code, pre, .mono { font-family: 'Fira Code', monospace; }
-        :focus-visible { outline: 2px solid #f59e0b; outline-offset: 3px; border-radius: 4px; }
-
-        .glow-blob {
-            position: absolute;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(245, 158, 11, 0.12) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-        @media (min-width: 768px) { .glow-blob { width: 600px; height: 600px; } }
-
-        .glass-card {
-            background: rgba(20, 17, 15, 0.7);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(245, 158, 11, 0.15);
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        .glass-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 2px;
-            background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.8), transparent);
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        .glass-card:hover {
-            border-color: rgba(245, 158, 11, 0.4);
-            transform: translateY(-4px);
-            box-shadow: 0 20px 40px -10px rgba(245, 158, 11, 0.15);
-        }
-        .glass-card:hover::before { opacity: 1; }
-
-        .terminal-window {
-            background: #0a0908;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-            border-radius: 12px;
-            box-shadow: 0 0 40px rgba(245, 158, 11, 0.1), inset 0 0 20px rgba(245, 158, 11, 0.05);
-            position: relative;
-            overflow: hidden;
-            width: 100%;
-            max-width: 100%;
-        }
-        .terminal-scan {
-            position: absolute;
-            left: 0; right: 0; height: 20px;
-            background: linear-gradient(to bottom, transparent, rgba(245, 158, 11, 0.08), transparent);
-            animation: scan 8s linear infinite;
-            z-index: 20;
-            pointer-events: none;
-        }
-        .terminal-window pre { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-
-        .text-gradient-gold {
-            background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 50%, #b45309 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            padding-bottom: 0.15em;
-        }
-        .text-gradient-bronze {
-            background: linear-gradient(135deg, #fbbf24 0%, #ea580c 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            padding-bottom: 0.15em;
-        }
-
-        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
-        .reveal.active { opacity: 1; transform: translateY(0); }
-
-        .btn-gold {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: #0a0908;
-            transition: all 0.3s ease;
-            border: 1px solid #fbbf24;
-            font-weight: 700;
-        }
-        .btn-gold:hover {
-            background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%);
-            box-shadow: 0 0 25px rgba(245, 158, 11, 0.4);
-            transform: translateY(-2px);
-        }
-        .btn-outline {
-            background: transparent;
-            border: 1px solid rgba(245, 158, 11, 0.5);
-            color: #fcd34d;
-            transition: all 0.3s ease;
-            font-weight: 700;
-        }
-        .btn-outline:hover {
-            background: rgba(245, 158, 11, 0.1);
-            border-color: #f59e0b;
-            box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
-        }
-
-        .os-switcher {
-            position: relative;
-            display: flex;
-            background: rgba(20, 17, 15, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 1.1rem;
-            padding: 0.4rem;
-            max-width: 640px;
-            margin: 0 auto;
-            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-        .os-indicator {
-            position: absolute;
-            top: 0.4rem;
-            bottom: 0.4rem;
-            left: 0.4rem;
-            width: calc((100% - 0.8rem) / 4);
-            border-radius: 0.75rem;
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            box-shadow: 0 0 22px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s ease;
-            pointer-events: none;
-        }
-        .os-tab {
-            position: relative;
-            z-index: 1;
-            flex: 1 1 0%;
-            min-width: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            padding: 0.7rem 0.4rem;
-            font-weight: 700;
-            font-size: 0.78rem;
-            color: #a8a29e;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            border-radius: 0.75rem;
-            transition: color 0.3s ease;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-        .os-tab > span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            min-width: 0;
-        }
-        .os-tab svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; transition: transform 0.35s ease; }
-        .os-tab:hover:not(.active) { color: #fcd34d; }
-        .os-tab:hover:not(.active) svg { transform: scale(1.12); }
-        .os-tab.active { color: #0a0908; }
-        .os-tab.active svg { transform: scale(1.08); }
-        @media (min-width: 640px) {
-            .os-tab { padding: 0.85rem 0.6rem; font-size: 0.9rem; gap: 0.55rem; }
-            .os-tab svg { width: 1.3rem; height: 1.3rem; }
-        }
-
-        .dl-primary {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 1.15rem 1.35rem;
-            border-radius: 1rem;
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(20, 17, 15, 0.9) 55%, rgba(234, 88, 12, 0.18) 100%);
-            border: 1px solid rgba(245, 158, 11, 0.55);
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-            text-decoration: none;
-        }
-        .dl-primary::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at left, rgba(245, 158, 11, 0.2), transparent 60%);
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        .dl-primary:hover {
-            border-color: rgba(251, 191, 36, 0.9);
-            box-shadow: 0 12px 40px -8px rgba(245, 158, 11, 0.4);
-            transform: translateY(-2px);
-        }
-        .dl-primary:hover::before { opacity: 1; }
-        .dl-primary:hover .dl-arrow { transform: translateX(4px); }
-        .dl-primary:hover .dl-icon-wrap { transform: scale(1.06); }
-        .dl-icon-wrap {
-            flex-shrink: 0;
-            width: 3.25rem;
-            height: 3.25rem;
-            border-radius: 0.85rem;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: #0a0908;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.3s ease;
-            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
-        }
-        .dl-text { flex: 1; min-width: 0; text-align: left; }
-        .dl-title { display: block; font-weight: 800; font-size: 1rem; color: #fff; margin-bottom: 0.15rem; }
-        .dl-sub { display: block; font-size: 0.78rem; color: #a8a29e; font-family: 'Fira Code', monospace; }
-        .dl-arrow { color: #fcd34d; flex-shrink: 0; transition: transform 0.3s ease; }
-        @media (min-width: 640px) {
-            .dl-primary { padding: 1.35rem 1.6rem; }
-            .dl-icon-wrap { width: 3.75rem; height: 3.75rem; }
-            .dl-title { font-size: 1.1rem; }
-            .dl-sub { font-size: 0.82rem; }
-        }
-
-        .cmd-box {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            padding: 1rem 1.15rem;
-            border-radius: 1rem;
-            background: #0a0908;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-        .cmd-box:hover { border-color: rgba(245, 158, 11, 0.35); box-shadow: 0 0 24px rgba(245, 158, 11, 0.12); }
-        .cmd-box code {
-            font-family: 'Fira Code', monospace;
-            font-size: 0.78rem;
-            color: #e7e5e4;
-            overflow-x: auto;
-            white-space: nowrap;
-            padding-bottom: 0.2rem;
-        }
-        .cmd-box .cmd-prompt { color: #fcd34d; margin-right: 0.5rem; user-select: none; }
-        @media (min-width: 640px) {
-            .cmd-box { flex-direction: row; align-items: center; justify-content: space-between; }
-            .cmd-box code { font-size: 0.85rem; }
-        }
-
-        .copy-btn {
-            padding: 0.5rem 1.1rem;
-            font-size: 0.7rem;
-            font-weight: 700;
-            font-family: 'Fira Code', monospace;
-            letter-spacing: 0.12em;
-            border-radius: 0.55rem;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #d6d3d1;
-            transition: all 0.25s ease;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .copy-btn:hover { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
-        .copy-btn.copied { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fcd34d; }
-
-        details > summary { list-style: none; cursor: pointer; }
-        details > summary::-webkit-details-marker { display: none; }
-        details[open] .chevron { transform: rotate(180deg); }
-        .chevron { transition: transform 0.3s ease; }
-        details[open] .faq-answer { animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0a0908; }
-        ::-webkit-scrollbar-thumb { background: #b45309; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
-
-        .code-keyword { color: #f472b6; }
-        .code-string { color: #34d399; }
-        .code-comment { color: #57534e; }
-        .code-number { color: #60a5fa; }
-
-        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        section { max-width: 100vw; overflow-x: hidden; }
-
-        .hidden-panel { display: none !important; }
-
-        .platform-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.75rem;
-            padding: 0.9rem 1.1rem;
-            border-radius: 0.85rem;
-            background: rgba(245, 158, 11, 0.06);
-            border: 1px solid rgba(245, 158, 11, 0.25);
-            font-size: 0.78rem;
-            color: #d6d3d1;
-            line-height: 1.55;
-            text-align: left;
-        }
-        .platform-note svg { flex-shrink: 0; margin-top: 0.1rem; color: #fcd34d; }
-        @media (min-width: 640px) {
-            .platform-note { font-size: 0.85rem; padding: 1rem 1.25rem; }
-        }
-
-        .limit-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.75rem;
-            padding: 1rem 1.25rem;
-            border-radius: 0.85rem;
-            background: rgba(234, 88, 12, 0.06);
-            border: 1px solid rgba(234, 88, 12, 0.3);
-            font-size: 0.8rem;
-            color: #d6d3d1;
-            line-height: 1.55;
-            text-align: left;
-        }
-        .limit-note svg { flex-shrink: 0; margin-top: 0.1rem; color: #fb923c; }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-            html { scroll-behavior: auto; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANMess</title>
+<meta name="description" content="A LAN-native, end-to-end encrypted terminal messenger. No cloud, no accounts, zero telemetry. Built with X25519, AES-256-GCM, and Argon2id.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" id="tc">
+<meta property="og:title" content="LANMess — Local Encrypted Terminal Messenger">
+<meta property="og:description" content="End-to-end encrypted messaging for your local network. No cloud, no accounts, no telemetry.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<style>
+:root{
+color-scheme:light;
+--sans:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+--mono:"JetBrains Mono","Cascadia Code",Consolas,Menlo,monospace;
+--bg:#ffffff;--alt:#f5f5f5;--card:#ffffff;--text:#1b1b1b;--muted:#505050;--line:#e0e0e0;
+--accent:#0067b8;--accent-h:#005da6;--on:#ffffff;
+--code-bg:#f7f7f7;--k:#0000ff;--s:#a31515;--n:#098658;--f:#795e26
+}
+[data-theme=dark]{
+color-scheme:dark;
+--bg:#1b1b1b;--alt:#242424;--card:#2b2b2b;--text:#ffffff;--muted:#c2c2c2;--line:#3c3c3c;
+--accent:#60cdff;--accent-h:#8ad8ff;--on:#000000;
+--code-bg:#1e1e1e;--k:#569cd6;--s:#ce9178;--n:#b5cea8;--f:#dcdcaa
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;font:400 16px/1.65 var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.86em;background:var(--alt);border:1px solid var(--line);padding:1px 6px;border-radius:3px}
+pre code,.cmd code{border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:30;background:var(--accent);color:var(--on);padding:10px 16px;border-radius:4px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.narrow{max-width:824px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:32px;height:64px}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.02em;color:var(--text);text-decoration:none}
+.links{display:flex;gap:24px}
+.links a{display:flex;align-items:center;height:64px;border-bottom:2px solid transparent;color:var(--text);text-decoration:none;font-size:14px;font-weight:500}
+.links a:hover{color:var(--accent)}
+.links a[aria-current=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.actions{margin-left:auto;display:flex;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 22px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:var(--on);font:600 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.btn.sec{background:transparent;color:var(--accent)}
+.btn.sec:hover{background:var(--alt)}
+.btn.s{padding:8px 14px;font-size:14px}
+.actions .btn.s{height:40px;padding:0 16px}
+.mobile-only{display:none}
+.menu{display:none}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--text);cursor:pointer}
+.icon-btn:hover{background:var(--alt);color:var(--accent);border-color:var(--muted)}
+.icon-btn svg{width:20px;height:20px}
+.i-sun{display:none}
+[data-theme=dark] .i-sun{display:block}
+[data-theme=dark] .i-moon{display:none}
+.hero{padding:96px 0 88px}
+.split{display:grid;gap:56px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:center}
+.split>*{min-width:0}
+.eyebrow{font-size:14px;font-weight:500;color:var(--accent);margin:0 0 16px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:0 0 20px}
+.lead{font-size:18px;color:var(--muted);max-width:540px;margin:0 0 32px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.cta .btn{padding:13px 26px;font-size:16px}
+.glance{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 24px 12px}
+.glance .gh{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 4px}
+.glance dl{margin:0}
+.glance dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.glance dl div:last-child{border-bottom:0}
+.glance dt{color:var(--muted)}
+.glance dd{margin:0;font:500 13.5px/1.6 var(--mono);text-align:right}
+.strip{background:var(--alt);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0}
+.strip .wrap{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap}
+.strip p{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.strip ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:0;list-style:none;font:500 13px/1.4 var(--mono)}
+section{padding:88px 0}
+.alt{background:var(--alt)}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
+.sub{color:var(--muted);font-size:17px;max-width:680px;margin:0 0 44px}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:26px}
+.card h3{margin:0 0 8px;font-size:17px;font-weight:600}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.num{color:var(--accent);font-weight:500;font-size:14px;margin-bottom:10px;font-family:var(--mono)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+th,td{padding:15px 20px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--alt);font-size:14px}
+tr:last-child td{border-bottom:0}
+td:nth-child(2){font-weight:600}
+td:nth-child(3){color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:26px}
+.list li{padding-left:18px;border-left:3px solid var(--accent)}
+.list h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.list p{margin:0;color:var(--muted);font-size:15px}
+.codebox{border:1px solid var(--line);border-radius:6px;background:var(--code-bg);overflow:hidden}
+.codehead{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);font:500 12px/1.4 var(--mono);color:var(--muted)}
+pre{margin:0;padding:18px 20px;overflow-x:auto;font:400 12.5px/1.7 var(--mono);color:var(--text)}
+pre code{background:none;padding:0;font-size:inherit}
+pre .k{color:var(--k)}
+pre .s{color:var(--s)}
+pre .n{color:var(--n)}
+pre .f{color:var(--f)}
+.note{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card);padding:16px 20px;border-radius:2px;color:var(--muted);font-size:15px;margin-top:32px}
+.note strong{color:var(--text)}
+.sw{position:relative}
+.sw svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.sw input{-webkit-appearance:none;appearance:none;width:100%;padding:12px 14px 12px 44px;border:1px solid var(--muted);border-radius:4px;background:var(--card);color:var(--text);font:400 16px/1.4 var(--sans)}
+.sw input::placeholder{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:18px;padding:7px 14px;font:500 14px/1.2 var(--sans);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.count{font-size:13px;color:var(--muted);margin:14px 0 0}
+.empty{color:var(--muted);padding:32px 0}
+.faqg{font-size:20px;font-weight:600;margin:40px 0 6px}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;cursor:pointer;padding:16px 0;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;line-height:1;font-weight:400;color:var(--muted);flex:none}
+details[open] summary::after{content:"\2212"}
+summary:hover{color:var(--accent)}
+details p{margin:0 0 18px;color:var(--muted);font-size:15px;max-width:720px}
+.tabs{display:flex;overflow-x:auto;box-shadow:inset 0 -1px 0 var(--line);margin:0 0 28px}
+.tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:12px 22px;font:600 15px/1.2 var(--sans);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.cmd{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.cmd code{background:none;padding:0;overflow-x:auto;white-space:nowrap;font-size:13.5px}
+.c{user-select:all}
+.dlrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dlrow span{color:var(--muted);font:400 14px/1.4 var(--mono)}
+footer{border-top:1px solid var(--line);padding:36px 0;font-size:14px;color:var(--muted)}
+.foot{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.fl{display:flex;gap:24px;flex-wrap:wrap}
+.fl a{color:var(--muted);text-decoration:none}
+.fl a:hover{color:var(--accent);text-decoration:underline}
+@media(max-width:960px){
+.desktop-only{display:none}
+.mobile-only{display:inline-flex}
+.links{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 24px 16px}
+.links.open{display:flex}
+.links a{height:auto;padding:12px 0;border-bottom:1px solid var(--line)}
+.links a[aria-current=true]{border-bottom-color:var(--line)}
+.menu{display:inline-flex}
+.bar{gap:16px}
+}
+@media(max-width:640px){
+.dl{display:none}
+.hero{padding:56px 0 48px}
+section{padding:56px 0}
+.wrap{padding:0 20px}
+.cmd{flex-direction:column;align-items:stretch}
+}
+@media(max-width:480px){
+.cta .btn{flex:1 1 100%}
+}
+@media(max-width:400px){
+.bar,.actions{gap:8px}
+.brand{font-size:18px}
+.actions .btn.s{padding:0 12px}
+}
+</style>
 </head>
-<body class="antialiased selection:bg-gold-500 selection:text-obsidian flex flex-col min-h-screen relative">
+<body id="top">
 
-<div class="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-    <div class="glow-blob top-0 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
-    <div class="glow-blob bottom-0 right-0 translate-x-1/3 translate-y-1/3"></div>
-    <div class="absolute inset-0" style="background-image: linear-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(245, 158, 11, 0.03) 1px, transparent 1px); background-size: 40px 40px; mask-image: radial-gradient(circle at center, black 10%, transparent 80%); -webkit-mask-image: radial-gradient(circle at center, black 10%, transparent 80%);"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+<div class="wrap bar">
+<a class="brand" href="#top">LANMess</a>
+<nav class="links" id="links" aria-label="Primary">
+<a href="#why">Why LANMess</a>
+<a href="#how">How it works</a>
+<a href="#security">Security</a>
+<a href="#features">Features</a>
+<a href="#faq">FAQ</a>
+</nav>
+<div class="actions">
+<button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">
+<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+</button>
+<a class="btn sec s dl" href="https://github.com/virensahti-nl/lanmess/releases/latest" target="_blank" rel="noopener noreferrer">Latest release</a>
+<a class="btn s desktop-only" href="#install">Install</a>
+<button type="button" class="btn sec s menu" id="menu" aria-expanded="false" aria-controls="links">Menu</button>
 </div>
-
-<header class="fixed top-0 w-full z-50 border-b border-white/5 bg-obsidian/80 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
-        <a href="#" class="flex items-center group flex-shrink-0">
-            <span class="font-black text-2xl sm:text-3xl tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 group-hover:from-gold-300 group-hover:to-gold-500 transition-all duration-300 inline-block pr-1" data-app-name>LANMess</span>
-        </a>
-        <nav class="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-gray-400" aria-label="Primary">
-            <a href="#why" class="hover:text-gold-300 transition-colors">Why LANMess</a>
-            <a href="#how-it-works" class="hover:text-gold-300 transition-colors">How it Works</a>
-            <a href="#architecture" class="hover:text-gold-300 transition-colors">Architecture</a>
-            <a href="#features" class="hover:text-gold-300 transition-colors">Features</a>
-            <a href="#faq" class="hover:text-gold-300 transition-colors">FAQ</a>
-        </nav>
-        <div class="flex items-center gap-2 sm:gap-3">
-            <a href="https://github.com/virensahti-nl/lanmess/releases/latest" target="_blank" rel="noopener noreferrer" class="btn-gold px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-sm flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span>Latest Release</span>
-            </a>
-        </div>
-    </div>
+</div>
 </header>
 
-<main class="relative z-10 pt-16 sm:pt-20 flex-1 w-full overflow-x-hidden">
+<main id="main">
 
-    <section class="relative pt-16 pb-16 sm:pt-24 sm:pb-24 lg:pt-32 lg:pb-32 flex items-center min-h-[85vh]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 w-full">
-            <div class="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                <div class="reveal min-w-0">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-gold-500/30 bg-gold-500/5 text-gold-400 text-[10px] sm:text-xs font-mono mb-6 sm:mb-8 uppercase tracking-widest">
-                        <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse" aria-hidden="true"></span>
-                        <span>Based on Local Network</span>
-                    </div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black tracking-tighter leading-[1.1] mb-4 sm:mb-6">
-                        <span>Whisper</span><br>
-                        <span class="text-gradient-gold inline-block pr-2">your secrets.</span>
-                    </h1>
-                    <p class="text-base sm:text-lg text-gray-400 leading-relaxed mb-8 max-w-lg font-light">
-                        A terminal-based, end-to-end encrypted messenger that operates on your Local Area Network or routed overlay. No cloud servers, no accounts, and zero telemetry. Built with X25519, AES-256-GCM, and Argon2id.
-                    </p>
-                    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-10 sm:mb-16">
-                        <a href="#install" class="btn-gold px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">Install</a>
-                        <a href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer" class="btn-outline px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">View Source</a>
-                    </div>
-                    <div class="grid grid-cols-4 gap-3 sm:gap-6 border-t border-white/10 pt-6 sm:pt-8">
-                        <div>
-                            <div class="text-lg sm:text-2xl font-bold text-white mb-1">LAN</div>
-                            <div class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider">Required Network</div>
-                        </div>
-                        <div>
-                            <div class="text-lg sm:text-2xl font-bold text-white mb-1">0</div>
-                            <div class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider">Cloud Deps</div>
-                        </div>
-                        <div>
-                            <div class="text-lg sm:text-2xl font-bold text-white mb-1">X25519</div>
-                            <div class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider">Handshake</div>
-                        </div>
-                        <div>
-                            <div class="text-lg sm:text-2xl font-bold text-white mb-1" data-version>v1.1.14</div>
-                            <div class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider">Current Version</div>
-                        </div>
-                    </div>
-                </div>
+<section class="hero" id="hero">
+<div class="wrap split">
+<div>
+<p class="eyebrow">Open source · MIT license · <span data-version></span></p>
+<h1>Discover what real privacy means.</h1>
+<p class="lead">LANMess is an end-to-end encrypted messenger for the terminal. It runs on your LAN or routed overlay with no cloud servers, no accounts, and no telemetry.</p>
+<div class="cta">
+<a class="btn mobile-only" href="#install">Install LANMess</a>
+<a class="btn sec" href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+</div>
+</div>
+<aside class="glance" aria-label="At a glance">
+<h2 class="gh">At a glance</h2>
+<dl>
+<div><dt>Network</dt><dd>LAN or routed overlay</dd></div>
+<div><dt>Discovery</dt><dd>UDP 50505</dd></div>
+<div><dt>Peer frames</dt><dd>TCP 50510–50600</dd></div>
+<div><dt>Key exchange</dt><dd>X25519</dd></div>
+<div><dt>Message cipher</dt><dd>AES-256-GCM</dd></div>
+<div><dt>Signatures</dt><dd>Ed25519</dd></div>
+<div><dt>Vault KDF</dt><dd>Argon2id</dd></div>
+<div><dt>License</dt><dd>MIT</dd></div>
+</dl>
+</aside>
+</div>
+</section>
 
-                <div class="reveal relative w-full min-w-0" style="transition-delay: 0.2s;">
-                    <div class="absolute -inset-4 sm:-inset-10 bg-gradient-to-tr from-gold-600/20 via-transparent to-bronze-600/20 blur-2xl sm:blur-3xl rounded-full" aria-hidden="true"></div>
-                    <div class="terminal-window relative z-10">
-                        <div class="terminal-scan" aria-hidden="true"></div>
-                        <div class="bg-[#14110f] px-3 sm:px-4 py-2 sm:py-3 border-b border-white/5 flex items-center justify-between">
-                            <div class="flex gap-1.5 sm:gap-2" aria-hidden="true">
-                                <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-bronze-600/30 border border-bronze-600/60"></div>
-                                <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gold-500/30 border border-gold-500/60"></div>
-                                <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gold-300/30 border border-gold-300/60"></div>
-                            </div>
-                            <span class="text-[10px] sm:text-xs text-gray-500 font-mono" data-app-name>LANMess</span>
-                        </div>
-                        <div class="p-2 sm:p-4 font-mono text-[9px] sm:text-xs md:text-sm leading-relaxed overflow-x-auto flex gap-2 sm:gap-4 bg-[#0d0b0a]">
-                            <div class="w-1/3 border-r border-white/10 pr-2 sm:pr-4 min-w-0">
-                                <div class="text-gray-400 font-bold mb-2 sm:mb-3 border-b border-white/10 pb-1 text-center">Contacts</div>
-                                <div class="text-gold-400 bg-white/5 px-1 py-0.5 rounded truncate">(1) alice * ●</div>
-                                <div class="text-gray-300 px-1 py-0.5 truncate">bob *</div>
-                                <div class="text-gray-300 px-1 py-0.5 truncate">carol</div>
-                            </div>
-                            <div class="w-2/3 flex flex-col min-w-0">
-                                <div class="flex-1 min-h-[120px] sm:min-h-[160px]">
-                                    <div class="text-gray-400"><span class="text-gold-400">[#1] [10:00] You:</span> <span>hey</span></div>
-                                    <div class="text-gray-400"><span class="text-bronze-400">[#2] [10:01] alice:</span> <span>safety number matches!</span></div>
-                                    <div class="text-gray-400"><span class="text-gold-400">[#3] [10:02] You:</span> <span>rotating keys now</span></div>
-                                </div>
-                                <div class="mt-2 border-t border-white/10 pt-2">
-                                    <div class="text-gray-500 truncate">Message or /command (M for menu, ? for help)...</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+<div class="strip">
+<div class="wrap">
+<p>Built on</p>
+<ul>
+<li>AES-256-GCM</li>
+<li>X25519</li>
+<li>Ed25519</li>
+<li>Argon2id</li>
+<li>HKDF-SHA256</li>
+<li>HMAC-SHA256</li>
+<li>PBKDF2 (600K)</li>
+<li>TOTP</li>
+</ul>
+</div>
+</div>
 
-    <div class="border-y border-white/5 bg-surface/50 py-3 sm:py-4 overflow-hidden relative w-full" aria-hidden="true">
-        <div class="absolute inset-y-0 left-0 w-16 sm:w-32 bg-gradient-to-r from-obsidian to-transparent z-10"></div>
-        <div class="absolute inset-y-0 right-0 w-16 sm:w-32 bg-gradient-to-l from-obsidian to-transparent z-10"></div>
-        <div id="cryptoMarquee" class="flex gap-4 sm:gap-8 animate-marquee w-max text-gray-500 text-[10px] sm:text-sm font-mono tracking-widest"></div>
-    </div>
+<section id="why">
+<div class="wrap">
+<h2>Why LANMess</h2>
+<p class="sub">Most messengers depend on central servers and external accounts. LANMess keeps discovery, sessions, and storage under your control.</p>
+<div class="tw">
+<table>
+<thead><tr><th>Requirement</th><th>LANMess</th><th>Typical cloud messengers</th></tr></thead>
+<tbody>
+<tr><td>Internet connection required</td><td>No (LAN or overlay)</td><td>Yes</td></tr>
+<tr><td>Where data travels</td><td>Your network or overlay only</td><td>Provider servers</td></tr>
+<tr><td>Account or phone number</td><td>None</td><td>Usually</td></tr>
+<tr><td>End-to-end encryption</td><td>X25519 + AES-256-GCM</td><td>Varies by product</td></tr>
+<tr><td>Terminal interface</td><td>Native (Textual)</td><td>Rarely</td></tr>
+<tr><td>Source code</td><td>Auditable, MIT licensed</td><td>Varies</td></tr>
+<tr><td>Panic password and auto-lock</td><td>Built in</td><td>Rarely</td></tr>
+<tr><td>Key rotation and persistent blocking</td><td>Yes</td><td>Varies</td></tr>
+<tr><td>Local database encryption</td><td>AES-256-GCM + Argon2id</td><td>Varies</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
 
-    <section id="why" class="py-16 sm:py-24 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal">
-                <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-4 sm:mb-6">
-                    <span>Why choose</span> <span class="text-gradient-gold inline-block pr-1">LANMess?</span>
-                </h2>
-                <p class="text-base sm:text-lg text-gray-400 font-light">Modern messaging relies on central servers and external accounts. LANMess keeps discovery, sessions, and storage under your control.</p>
-            </div>
-            <div class="table-responsive glass-card rounded-xl sm:rounded-2xl reveal">
-                <table class="min-w-full text-sm sm:text-base text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-white/10 bg-surface/50">
-                            <th class="p-3 sm:p-5 font-bold text-gray-300">Requirement</th>
-                            <th class="p-3 sm:p-5 font-bold text-gold-400 text-center">LANMess</th>
-                            <th class="p-3 sm:p-5 font-bold text-gray-500 text-center">Cloud Messengers</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/5 text-gray-400">
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Internet Connection Required</td><td class="p-3 sm:p-5 text-center font-semibold text-white">No (LAN / overlay)</td><td class="p-3 sm:p-5 text-center">Yes</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Data Leaves Your Network</td><td class="p-3 sm:p-5 text-center font-semibold text-white">Never</td><td class="p-3 sm:p-5 text-center">Always</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Account / Phone Number Required</td><td class="p-3 sm:p-5 text-center font-semibold text-white">None</td><td class="p-3 sm:p-5 text-center">Usually</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">End-to-End Encryption</td><td class="p-3 sm:p-5 text-center font-semibold text-gold-400">Yes (X25519 + AES-256-GCM)</td><td class="p-3 sm:p-5 text-center">Mostly</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Terminal User Interface (TUI)</td><td class="p-3 sm:p-5 text-center font-semibold text-white">Native (Textual)</td><td class="p-3 sm:p-5 text-center">None</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Auditable Open Source Code</td><td class="p-3 sm:p-5 text-center font-semibold text-white">100% (MIT)</td><td class="p-3 sm:p-5 text-center">Rarely</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Panic Password & Auto-Lock</td><td class="p-3 sm:p-5 text-center font-semibold text-gold-400">Built-in</td><td class="p-3 sm:p-5 text-center">No</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Key Rotation & Persistent Blocking</td><td class="p-3 sm:p-5 text-center font-semibold text-gold-400">Yes</td><td class="p-3 sm:p-5 text-center">Varies</td></tr>
-                        <tr class="hover:bg-white/5 transition-colors"><td class="p-3 sm:p-5">Field-Level DB Encryption at Rest</td><td class="p-3 sm:p-5 text-center font-semibold text-white">AES-256-GCM + Argon2id</td><td class="p-3 sm:p-5 text-center">Usually not</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </section>
+<section id="how" class="alt">
+<div class="wrap">
+<h2>How it works</h2>
+<p class="sub">From vault creation to ratcheted, encrypted messages.</p>
+<div class="grid">
+<div class="card"><div class="num">01</div><h3>Vault creation</h3><p>On first launch, you enter your display name, a shared group code (12–256 chars), and a strong PIN (min 12 chars with lower, upper, digit, and symbol). LANMess generates a random 32-byte master key and wraps it with Argon2id (time=3, memory=64 MiB, parallelism=4).</p></div>
+<div class="card"><div class="num">02</div><h3>Peer discovery</h3><p>Instances broadcast UDP beacons on port 50505 every 2 seconds carrying current and previous TOTP-derived code tags and public keys. Peers expire after 15 seconds without a beacon, or you can add directly by IP and TCP port (50510–50600).</p></div>
+<div class="card"><div class="num">03</div><h3>Secure adding</h3><p>To add a peer, you enter their rotating 8-digit TOTP code (60s window). Your request includes a 32-byte challenge and an HMAC-SHA256 proof over the code, verified against the current and previous 60-second window without exposing the code itself.</p></div>
+<div class="card"><div class="num">04</div><h3>Encrypted chat</h3><p>Starting a chat runs an ephemeral X25519 exchange and derives independent send and receive hash chains via HKDF-SHA256. Each message is padded to 256-byte blocks, encrypted with AES-256-GCM, and signed with Ed25519.</p></div>
+</div>
+</div>
+</section>
 
-    <section id="how-it-works" class="py-16 sm:py-24 bg-surface border-y border-white/5 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16 reveal">
-                <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-4">
-                    <span>How everything</span> <span class="text-gradient-gold inline-block pr-1">works.</span>
-                </h2>
-                <p class="text-sm sm:text-base text-gray-400 font-light">From vault initialization to encrypted message ratcheting.</p>
-            </div>
-            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="glass-card p-6 rounded-xl reveal">
-                    <div class="text-gold-500 font-black text-2xl mb-3">01</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Vault Creation</h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">On first launch, you enter your display name, a shared group code (12–256 chars), and a strong PIN (min 12 chars with lower, upper, digit, and symbol). LANMess generates a random 32-byte master key and wraps it with Argon2id (time=3, memory=64 MiB, parallelism=4).</p>
-                </div>
-                <div class="glass-card p-6 rounded-xl reveal" style="transition-delay: 0.1s;">
-                    <div class="text-gold-500 font-black text-2xl mb-3">02</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Peer Discovery</h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Instances broadcast UDP beacons on port 50505 every 2 seconds carrying current and previous TOTP-derived code tags and public keys. Peers expire after 15 seconds without a beacon, or you can add directly by IP and TCP port (50510–50600).</p>
-                </div>
-                <div class="glass-card p-6 rounded-xl reveal" style="transition-delay: 0.2s;">
-                    <div class="text-gold-500 font-black text-2xl mb-3">03</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Secure Adding</h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">To add a peer, you enter their rotating 8-digit TOTP code (60s window). Your request includes a 32-byte challenge and an HMAC-SHA256 proof over the code, verified against the current and previous 60-second window without exposing the code itself.</p>
-                </div>
-                <div class="glass-card p-6 rounded-xl reveal" style="transition-delay: 0.3s;">
-                    <div class="text-gold-500 font-black text-2xl mb-3">04</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Encrypted Chat</h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Starting a chat runs an ephemeral X25519 exchange and derives independent send and receive hash chains via HKDF-SHA256. Each message is padded to 256-byte blocks, encrypted with AES-256-GCM, and signed with Ed25519.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="architecture" class="py-16 sm:py-24 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                <div class="reveal min-w-0">
-                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-4 sm:mb-6">
-                        <span>Cryptographic</span><br>
-                        <span class="text-gradient-bronze inline-block pr-1">Architecture</span>
-                    </h2>
-                    <p class="text-sm sm:text-base text-gray-400 mb-6 sm:mb-8 font-light">LANMess uses standard cryptographic primitives across session setup, message ratcheting, control frames, and local storage:</p>
-                    <div class="space-y-4 sm:space-y-6">
-                        <div class="flex gap-3 sm:gap-4">
-                            <div class="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-gold-500/50 bg-obsidian text-gold-400 font-mono text-xs sm:text-sm shrink-0">1</div>
-                            <div class="min-w-0">
-                                <h4 class="font-bold text-white mb-1 text-sm sm:text-base">X25519 Ephemeral Exchange</h4>
-                                <p class="text-xs sm:text-sm text-gray-400">Each chat session generates fresh ephemeral X25519 keys to compute a shared secret while control frames are authenticated by your Ed25519 identity key.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 sm:gap-4">
-                            <div class="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-bronze-500/50 bg-obsidian text-bronze-400 font-mono text-xs sm:text-sm shrink-0">2</div>
-                            <div class="min-w-0">
-                                <h4 class="font-bold text-white mb-1 text-sm sm:text-base">HKDF-SHA256 Chain Derivation</h4>
-                                <p class="text-xs sm:text-sm text-gray-400">The shared secret and sorted ephemeral public keys derive a 64-byte key material split into directional send and receive ratchet chains.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 sm:gap-4">
-                            <div class="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-gold-600/50 bg-obsidian text-gold-500 font-mono text-xs sm:text-sm shrink-0">3</div>
-                            <div class="min-w-0">
-                                <h4 class="font-bold text-white mb-1 text-sm sm:text-base">AES-256-GCM &amp; Hash Ratchet</h4>
-                                <p class="text-xs sm:text-sm text-gray-400">Each message derives a per-message key, pads the plaintext to a 256-byte block, encrypts with AES-GCM bound to sender and counter AAD, and advances the chain key via HMAC-SHA256.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 sm:gap-4">
-                            <div class="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-yellow-600/50 bg-obsidian text-yellow-500 font-mono text-xs sm:text-sm shrink-0">4</div>
-                            <div class="min-w-0">
-                                <h4 class="font-bold text-white mb-1 text-sm sm:text-base">Ed25519 Signatures &amp; Audit Chain</h4>
-                                <p class="text-xs sm:text-sm text-gray-400">Messages (including reply and reaction targets) and control frames are Ed25519-signed, while local security events are recorded in an HMAC-SHA256 chained audit log.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="reveal w-full min-w-0" style="transition-delay: 0.2s;">
-                    <div class="terminal-window">
-                        <div class="bg-[#14110f] px-4 py-2 sm:py-3 border-b border-white/5 flex items-center justify-between gap-2">
-                            <span class="text-[10px] sm:text-xs text-gray-500 font-mono truncate">tui/app_handlers.py</span>
-                            <span class="text-[9px] sm:text-[10px] text-gold-400 border border-gold-500/30 px-1.5 py-0.5 rounded font-mono shrink-0">SECURE PAYLOAD</span>
-                        </div>
-<pre class="p-3 sm:p-5 text-[10px] sm:text-xs leading-relaxed text-gray-300"><code><span class="code-keyword">async def</span> <span class="text-bronze-400">send_chat_message</span>(
+<section id="security">
+<div class="wrap split" style="align-items:start">
+<div>
+<h2>Cryptographic architecture</h2>
+<p class="sub" style="margin-bottom:32px">Standard cryptographic primitives across session setup, message ratcheting, control frames, and local storage.</p>
+<ol class="list">
+<li><h3>X25519 ephemeral exchange</h3><p>Each chat session generates fresh ephemeral X25519 keys to compute a shared secret, while control frames are authenticated by your Ed25519 identity key.</p></li>
+<li><h3>HKDF-SHA256 chain derivation</h3><p>The shared secret and sorted ephemeral public keys derive a 64-byte key material split into directional send and receive ratchet chains.</p></li>
+<li><h3>AES-256-GCM and hash ratchet</h3><p>Each message derives a per-message key, pads the plaintext to a 256-byte block, encrypts with AES-GCM bound to sender and counter AAD, and advances the chain key via HMAC-SHA256.</p></li>
+<li><h3>Ed25519 signatures and audit chain</h3><p>Messages (including reply and reaction targets) and control frames are Ed25519-signed, while local security events are recorded in an HMAC-SHA256 chained audit log.</p></li>
+</ol>
+</div>
+<div class="codebox">
+<div class="codehead"><span>tui/app_handlers.py</span><span>Secure payload</span></div>
+<pre><code><span class="k">async def</span> <span class="f">send_chat_message</span>(
     self, contact_name, text,
-    reply_to=<span class="code-number">0</span>, react_to=<span class="code-number">0</span>, from_outbox=<span class="code-keyword">False</span>
+    reply_to=<span class="n">0</span>, react_to=<span class="n">0</span>, from_outbox=<span class="k">False</span>
 ):
-    <span class="code-keyword">async with</span> self._get_contact_lock(contact_name):
+    <span class="k">async with</span> self._get_contact_lock(contact_name):
         contact = self.db.get_contact(contact_name)
         send_chain = bytes.fromhex(
-            contact.get(<span class="code-string">"send_chain_key_hex"</span>, <span class="code-string">""</span>)
+            contact.get(<span class="s">"send_chain_key_hex"</span>, <span class="s">""</span>)
         )
-        counter = contact.get(<span class="code-string">"send_counter"</span>, <span class="code-number">0</span>) + <span class="code-number">1</span>
+        counter = contact.get(<span class="s">"send_counter"</span>, <span class="n">0</span>) + <span class="n">1</span>
         msg_key = chain_message_key(send_chain)
-        padded = pad_message(text.encode(<span class="code-string">"utf-8"</span>))
-        nonce = os.urandom(<span class="code-number">12</span>)
-        aad = f<span class="code-string">"{self.user_name}:{counter}"</span>.encode(<span class="code-string">"utf-8"</span>)
+        padded = pad_message(text.encode(<span class="s">"utf-8"</span>))
+        nonce = os.urandom(<span class="n">12</span>)
+        aad = <span class="k">f</span><span class="s">"{self.user_name}:{counter}"</span>.encode(<span class="s">"utf-8"</span>)
         ct = aes_gcm_encrypt(msg_key, padded, nonce, aad)
 
         signed_data = (
-            self.user_name.encode(<span class="code-string">"utf-8"</span>)
-            + counter.to_bytes(<span class="code-number">8</span>, <span class="code-string">"big"</span>)
+            self.user_name.encode(<span class="s">"utf-8"</span>)
+            + counter.to_bytes(<span class="n">8</span>, <span class="s">"big"</span>)
             + nonce + ct
-            + reply_to.to_bytes(<span class="code-number">8</span>, <span class="code-string">"big"</span>)
-            + react_to.to_bytes(<span class="code-number">8</span>, <span class="code-string">"big"</span>)
+            + reply_to.to_bytes(<span class="n">8</span>, <span class="s">"big"</span>)
+            + react_to.to_bytes(<span class="n">8</span>, <span class="s">"big"</span>)
         )
         sig = sign_bytes(self.ed_private, signed_data)
         new_chain = chain_advance(send_chain)
@@ -626,502 +333,297 @@
             send_chain_key_hex=new_chain.hex(),
             send_counter=counter,
         )</code></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+</div>
+</div>
+</section>
 
-    <section id="features" class="py-16 sm:py-24 bg-surface border-t border-white/5 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="text-center mb-12 sm:mb-16 reveal">
-                <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-4">
-                    <span>Engineered for</span> <span class="text-gradient-gold inline-block pr-1">Privacy.</span>
-                </h2>
-                <p class="text-sm sm:text-base text-gray-400 font-light max-w-2xl mx-auto">A complete suite of security and usability features built into the terminal UI.</p>
-            </div>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        <span>Terminal Native</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Built with Python and Textual. No web views or Electron overhead — keyboard shortcuts, slash commands, message history, and 500-message pagination.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.05s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>PIN Lockout &amp; Auto-Lock</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Escalating lockouts after 5 (30s), 10 (5m), 20 (1h), and 50 (24h) failed attempts, plus configurable auto-lock idle timeouts and PIN changes without migration.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.1s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <span>Audit Log</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Security events are chained with HMAC-SHA256 inside the encrypted database so tampering or row deletion breaks chain verification.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
-                        <span>Auto Discovery &amp; Add by IP</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">UDP beacons on port 50505 advertise rotating code tags every 2 seconds, while Add by IP (<code>I</code> / <code>/addip</code>) pins addresses for routed overlays or non-broadcast subnets.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.05s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        <span>Safety Numbers &amp; Blocking</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Compare 60-digit safety numbers out-of-band, enforce verified-only mode, and block unwanted peers persistently across contact deletions.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.1s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        <span>Secure Deletion</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">SQLite runs in WAL mode with <code>PRAGMA secure_delete=ON</code>, row-bound AAD, and in-memory key clearing on lock, panic wipe, or shutdown.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z"/></svg>
-                        <span>Panic Password</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Stored as <code>v10:</code> authenticated AES-256-GCM ciphertext under Argon2id. Entering it at unlock wipes the database and companion SQLite files and exits immediately.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.05s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                        <span>Key Rotation</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Generate fresh Ed25519 and X25519 keys on demand and broadcast a <code>ROTATE</code> frame signed with the old key. Undelivered rotations persist and can be retried.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.1s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                        <span>Typing &amp; Presence</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Presence probes run every 3 seconds and typing indicators throttle to once per 1.5 seconds. Both are Ed25519-signed control frames rather than ratchet-encrypted payloads.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
-                        <span>Outbox Retry</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Timed-out messages queue in memory and retry every 10 seconds while a session is active, automatically dropping items for blocked or unverified contacts.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.05s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                        <span>Reply &amp; React</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Use <code>/reply &lt;id&gt; &lt;text&gt;</code> and <code>/react &lt;id&gt; &lt;emoji&gt;</code> to sign message references directly inside the encrypted frame.</p>
-                </div>
-                <div class="glass-card p-6 sm:p-8 rounded-xl reveal" style="transition-delay: 0.1s;">
-                    <h3 class="text-base sm:text-lg font-bold mb-2 flex items-center gap-2 text-white">
-                        <svg class="w-5 h-5 text-gold-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        <span>Search All</span>
-                    </h3>
-                    <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">Press <code>Ctrl+F</code> to search decrypted messages across conversations (up to 50 results) or <code>/find &lt;text&gt;</code> within the active chat.</p>
-                </div>
-            </div>
+<section id="features" class="alt">
+<div class="wrap">
+<h2>Features</h2>
+<p class="sub">A complete suite of security and usability features built into the terminal interface.</p>
+<div class="grid" id="featureGrid"></div>
+<div class="note"><strong>What LANMess is not:</strong> no file transfer, no images, no group chats, no native mobile app, no PIN recovery, no chat history export, no cross-VLAN UDP broadcast without a VPN, overlay, or Add by IP, and no ratchet encryption on signed presence and typing frames.</div>
+</div>
+</section>
 
-            <div class="max-w-3xl mx-auto mt-10 sm:mt-12 reveal">
-                <div class="limit-note">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>What LANMess is not: no file transfer, no images, no group chats, no native mobile app, no PIN recovery, no chat history export, no cross-VLAN UDP broadcast without a VPN/overlay or Add by IP, and no ratchet encryption on signed presence/typing frames.</span>
-                </div>
-            </div>
-        </div>
-    </section>
+<section id="faq">
+<div class="wrap narrow">
+<h2>Frequently asked questions</h2>
+<p class="sub" style="margin-bottom:28px">Technical details drawn directly from the LANMess source code.</p>
+<div class="sw">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+<label class="sr" for="faqSearch">Search questions</label>
+<input id="faqSearch" type="search" placeholder="Search questions" autocomplete="off">
+</div>
+<div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+<p class="count" id="faqCount" aria-live="polite"></p>
+<div id="faqList"></div>
+<p class="empty" id="faqEmpty" hidden>No questions match your search.</p>
+</div>
+</section>
 
-    <section id="faq" class="py-16 sm:py-24 relative bg-obsidian">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6">
-            <div class="text-center mb-12 sm:mb-16 reveal">
-                <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4">
-                    <span>Deep Dive</span> <span class="text-gradient-gold inline-block pr-1">FAQ</span>
-                </h2>
-                <p class="text-sm sm:text-base text-gray-400 font-light">Technical details drawn directly from the LANMess source code.</p>
-            </div>
+<section id="install" class="alt">
+<div class="wrap narrow">
+<h2>Install LANMess</h2>
+<p class="sub">Free and open source. No accounts, no subscriptions, no telemetry.</p>
+<div class="tabs" role="tablist" aria-label="Operating system">
+<button type="button" class="tab" role="tab" id="t-win" data-p="p-win" aria-controls="p-win" aria-selected="true">Windows</button>
+<button type="button" class="tab" role="tab" id="t-mac" data-p="p-mac" aria-controls="p-mac" aria-selected="false">macOS</button>
+<button type="button" class="tab" role="tab" id="t-linux" data-p="p-linux" aria-controls="p-linux" aria-selected="false">Linux</button>
+<button type="button" class="tab" role="tab" id="t-pip" data-p="p-pip" aria-controls="p-pip" aria-selected="false">Python</button>
+</div>
+<div id="p-win" role="tabpanel" aria-labelledby="t-win">
+<div class="dlrow">
+<a class="btn" href="https://github.com/virensahti-nl/lanmess-install/raw/main/LANMess-Setup.exe" download="LANMess-Setup.exe" rel="noopener noreferrer">Download for Windows</a>
+<span>LANMess-Setup.exe · x86_64</span>
+</div>
+</div>
+<div id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/macos.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+</div>
+<div id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/linux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+</div>
+<div id="p-pip" role="tabpanel" aria-labelledby="t-pip" hidden>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">pip install lanmess</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+</div>
+<div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install lanmess</code> or install from source.</div>
+</div>
+</section>
 
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">1. App Setup &amp; The Vault</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What is the "Group Code" used for during setup?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">The Group Code (12–256 characters) derives the shared network key via PBKDF2-HMAC-SHA256 with 600,000 iterations and salt <code>lanmess-group-key-v1</code>, which in turn derives the lookup key for discovery code tags and name hashes. Peers sharing the same group code can discover each other's rotating code tags.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What are the PIN strength requirements?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">New and changed PINs must be 12–128 characters long, include lowercase, uppercase, a digit, and a symbol, contain at least 8 distinct characters, avoid four identical characters in a row, and avoid any substring pattern repeating three or more times.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What encryption is used for my local database?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Records in <code>~/.lanmess/lanmess.db</code> are encrypted with AES-256-GCM under a random 32-byte master key, with AAD bound to record context (including contact ID and row ID for messages). The master key is wrapped in the <code>vault</code> table using Argon2id (time=3, memory=64 MiB, parallelism=4).</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What happens if I fail my PIN multiple times?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Failed attempts are tracked persistently in SQLite: 5 failures trigger a 30s lockout, 10 trigger 5m, 20 trigger 1h, and 50 trigger 24h. Restarting the app does not reset the lockout timer.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What is the Panic Password and how does it work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Set from the Menu, it is stored as <code>v10:</code> + Base64 of <code>nonce || AES-256-GCM(Argon2id(pin, salt), 32-byte zero marker)</code>. Entering it at the unlock screen wipes the database, removes <code>-wal</code>, <code>-shm</code>, and <code>-journal</code> files, clears keys from memory, and exits.</div></details>
-                </div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">2. Networking &amp; Discovery</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Can I use LANMess over a VPN like Tailscale, WireGuard, or ZeroTier?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Yes. LANMess uses UDP port 50505 for beacons and TCP ports 50510–50600 for peer frames. Over routed overlays where broadcast does not reach peers, use <code>I</code> or <code>/addip</code> with the peer's IP, TCP port, and 8-digit code.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What happens if my peer's IP address changes?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Unpinned contacts update their IP from live discovery beacons (2s interval, 15s TTL) or from the source IP of verified incoming frames. Contacts added via Add by IP are marked <code>pinned=1</code> so their configured address is preserved.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does the 8-digit "Add Code" work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">An 8-digit HMAC-SHA256 TOTP code rotates every 60 seconds from a 20-byte secret. Adding a peer sends a 32-byte challenge and HMAC proof over <code>"REQ" + name + challenge</code> using the code as key; the recipient checks both the current and previous 60-second window.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What ports do I need to allow in my firewall?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Allow UDP 50505 for discovery beacons and TCP 50510–50600 for peer connections (each instance binds one free TCP port in that range, or picks another automatically if busy on startup).</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Does LANMess work across VLANs or subnets?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">UDP broadcast on port 50505 stays within a broadcast domain unless routed or tunneled. Across subnets or VLANs, use Add by IP with a routable IP/port or connect through a VPN/overlay.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How do presence and typing indicators behave with respect to metadata?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Presence probes run every 3s (15s online window; 2 consecutive failures mark offline) and typing frames are throttled to once per 1.5s (3s display TTL). Both are signed with Ed25519 rather than wrapped in the message ratchet, so control-frame timing/metadata is visible to LAN observers.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does the outbox retry queue work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">When a message times out (3s), it is queued in memory and retried every 10s while the session is established. Queued items for blocked or unverified contacts are dropped, and the in-memory queue clears on lock, stop, reset, or exit.</div></details>
-                </div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">3. Cryptography &amp; Security</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What are "Safety Numbers"?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">A 60-digit fingerprint derived by sorting both peers' Ed25519 public keys, hashing their concatenation with SHA-256, and formatting the first 60 decimal digits into 5-digit groups. Verify it out-of-band before trusting a contact on an untrusted network.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does the hash ratchet provide forward secrecy?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Each step derives a per-message key via HMAC-SHA256 with label <code>0x02</code> and advances the chain key via HMAC-SHA256 with label <code>0x01</code>, overwriting the prior chain state so past message keys are not re-derivable from a later state.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What does "Verified-only" mode enforce?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">When enabled in the Menu, LANMess blocks starting chats, sending messages, and accepting incoming chat starts or messages unless the contact is marked verified.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What happens if signature or decryption verification fails on a message?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">LANMess rejects the frame, logs <code>SIG_FAILURE</code> or <code>DEC_FAILURE</code> to the audit log, notifies you with an error, and leaves the ratchet state untouched without committing a message.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does replay and gap protection work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Incoming messages require a strictly increasing counter within a maximum gap of 1,000 steps, and control frames include a timestamp checked within a 60-second replay window.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does key rotation work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Key rotation generates new Ed25519 and X25519 keypairs, updates your encrypted identity, and sends a <code>ROTATE</code> frame signed with your previous Ed25519 key to non-blocked contacts. Undelivered rotations persist in <code>pending_rotates</code> until delivered or retried.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does message padding work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Plaintext is prefixed with a 4-byte big-endian byte length and padded with random bytes to a multiple of 256 bytes before AES-GCM encryption, hiding exact text lengths on the wire.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What rate limits protect against floods?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Add requests are rate-limited to one every 0.5s per peer IP and per sender name, and messages to one every 0.05s per peer IP, with each rate-limit table capped at 4,096 entries.</div></details>
-                </div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">4. TUI Interface &amp; Commands</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What is the difference between "/clear" and "/clearall"?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed"><code>/clear</code> (or <code>C</code>) deletes only your local messages with the selected contact. <code>/clearall</code> sends a clear request to the peer and clears both sides once they accept (<code>Y</code>).</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How do I reset all local data?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Press <code>Ctrl+R</code> or choose "Reset everything (Ctrl+R)" in the Menu. It drops and recreates database tables at schema version 10, runs <code>VACUUM</code>, clears in-memory keys, and returns to setup.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What do the contact badges and statuses mean?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Unread counts show as <code>(n)</code> up to <code>(99+)</code>, <code>*</code> marks verified contacts, <code>●</code> indicates an established online peer, and status tags include <code>[active]</code>, <code>[legacy]</code>, <code>[waiting]</code>, <code>[accept?]</code>, <code>[chat req]</code>, <code>[clear?]</code>, and <code>[BLOCKED]</code>.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What is the maximum message length and frame limit?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Messages are capped at 8,192 characters, NUL bytes are rejected, and network frames are bounded to 64 KiB.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How do reply, reaction, deletion, and search commands work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Use <code>/reply &lt;id&gt; &lt;text&gt;</code> and <code>/react &lt;id&gt; &lt;emoji&gt;</code> to reference message IDs, <code>/del &lt;id&gt;</code> or <code>/del</code> to delete local messages, <code>/find &lt;text&gt;</code> to filter the current chat, and <code>Ctrl+F</code> to search across all conversations.</div></details>
-                </div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">5. Troubleshooting</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Why does a message queue in the outbox or fail to deliver?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">If sending times out (3s) or cannot reach the peer, LANMess marks the peer offline and queues the message in memory for retry every 10s while the session is active. Check that the peer is running, on a reachable IP/subnet, and not blocking TCP ports 50510–50600.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Why does a contact show as offline or "[legacy]"?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Peers go offline after two failed presence probes or 15s of silence, or if presence is toggled off. A <code>[legacy]</code> state indicates a previous chat record without an active in-memory session; when presence confirms the peer is back, LANMess can initiate a fresh X25519 handshake or you can press <code>S</code>.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How does blocking work when a peer is deleted or re-added?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Blocked peers are stored in a separate <code>blocked</code> table and persist even if you delete the contact. Manage them via <code>/block</code>, <code>/unblock &lt;name&gt;</code>, <code>/blocked</code>, or the Menu.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What does an audit chain failure indicate?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Each row in <code>audit_log</code> links to the previous row's HMAC using a key derived from the master key (starting from 64 zeros). If <code>verify_audit_chain()</code> fails, rows were modified, reordered, or removed outside the application.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What happens on session idle vs. app idle?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">App-wide inactivity triggers auto-lock when past the configured timeout (default 15 minutes; configurable in the Menu). Per-chat inactivity warns after 30 minutes without closing the session; use <code>/stop</code> or <code>T</code> to end a chat.</div></details>
-                </div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">6. Platform &amp; Compatibility</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Which CPUs are supported by the pre-built installers?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Pre-built installers target x86_64. On ARM64 / aarch64 hardware (Apple Silicon, Windows on ARM, Raspberry Pi / ARM Linux), install Python 3.9+ and run <code>pip install lanmess</code> or install from source.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What dependencies does LANMess require?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">LANMess requires Python 3.9+, <code>textual&gt;=0.52.0</code>, <code>cryptography&gt;=41.0.0</code>, and <code>argon2-cffi&gt;=23.1.0</code> (with <code>winotify</code> on Windows).</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Why might antivirus software flag the Windows installer?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">PyInstaller-packaged executables occasionally trigger heuristic false positives. You can inspect the source on GitHub or install directly via <code>pip install lanmess</code>.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Is there a mobile app?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">There is no standalone mobile app, though you can run the terminal UI on Android inside Termux via <code>pip install lanmess</code> (with <code>termux-notification</code> support).</div></details>
-                </div>
-            </div>
-
-            <div>
-                <h3 class="text-xl sm:text-2xl font-bold text-gold-400 mb-6 border-b border-gold-500/20 pb-2">7. General</h3>
-                <div class="space-y-3 sm:space-y-4">
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Is LANMess free and open source?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Yes, LANMess is licensed under the MIT License with no accounts, subscriptions, or telemetry.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">What happens if I forget my PIN?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">There is no PIN recovery mechanism. Without the PIN to unwrap the master key via Argon2id, encrypted database records cannot be decrypted unless you restore a backup of <code>~/.lanmess</code> or reset the database.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">How do upgrades and backups work?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">Installing a newer version preserves <code>~/.lanmess/lanmess.db</code> and runs schema migrations automatically (current schema version is 10). Back up <code>~/.lanmess/lanmess.db</code> along with active <code>-wal</code> and <code>-shm</code> files; reading a backup still requires your PIN.</div></details>
-                    <details class="glass-card rounded-xl group"><summary class="flex items-center justify-between p-4 sm:p-6"><h4 class="text-sm sm:text-base font-bold text-gray-200 group-hover:text-gold-300 transition-colors pr-4">Does LANMess access files outside ~/.lanmess or run background services?</h4><svg class="w-5 h-5 text-gray-500 chevron shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><div class="faq-answer px-4 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-gray-400 leading-relaxed">No. LANMess stores its data under <code>~/.lanmess</code> (directory mode <code>0700</code>, database mode <code>0600</code>) and runs only while the terminal app is open, without background daemons or telemetry endpoints.</div></details>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="install" class="py-16 sm:py-24 bg-surface border-t border-white/5 relative">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center reveal">
-            <h2 class="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 sm:mb-6">
-                <span>Take back</span> <span class="text-gradient-gold inline-block pr-1">control.</span>
-            </h2>
-            <p class="text-sm sm:text-lg text-gray-400 mb-8 sm:mb-10 font-light">No accounts. No subscriptions. No telemetry. Pick your platform below to install.</p>
-
-            <div class="os-switcher" role="tablist" aria-label="Operating system">
-                <div class="os-indicator" id="osIndicator" aria-hidden="true"></div>
-                <button type="button" class="os-tab active" data-target="win" role="tab" aria-selected="true" aria-controls="tab-win">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.9L10.8 2.7v8.6H2.5V3.9zM11.9 2.55L21.5 1.2v10.1h-9.6V2.55zM2.5 12.5h8.3v8.7L2.5 20.1V12.5zM11.9 12.5h9.6v10.1l-9.6-1.35V12.5z"/></svg>
-                    <span>Windows</span>
-                </button>
-                <button type="button" class="os-tab" data-target="mac" role="tab" aria-selected="false" aria-controls="tab-mac">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
-                    <span>macOS</span>
-                </button>
-                <button type="button" class="os-tab" data-target="linux" role="tab" aria-selected="false" aria-controls="tab-linux">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-1.9 0-3.3 1.6-3.3 3.9 0 1.3.4 2.3.4 2.3l-.6 1c-.5.9-1.4 1.6-2.1 2.3-.4.4-.8.9-1 1.5-.4 1.2-.1 2.6.8 3.4.3.3.7.5 1.1.6.2.1.4.2.5.4.5.8 1.3 1.6 2.2 2 .9.4 1.9.4 2.9 0 .9-.4 1.7-1.2 2.2-2 .1-.2.3-.3.5-.4.4-.1.8-.3 1.1-.6.9-.8 1.2-2.2.8-3.4-.2-.6-.6-1.1-1-1.5-.7-.7-1.6-1.4-2.1-2.3l-.6-1s.4-1 .4-2.3C15.3 3.6 13.9 2 12 2zM10.4 5.3c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7zm3.2 0c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7z"/></svg>
-                    <span>Linux</span>
-                </button>
-                <button type="button" class="os-tab" data-target="pip" role="tab" aria-selected="false" aria-controls="tab-pip">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.914 0C5.82 0 6.2 2.656 6.2 2.656l.007 2.752h5.814v.826H3.9S0 5.789 0 11.969c0 6.18 3.403 5.96 3.403 5.96h2.03v-2.867s-.109-3.42 3.35-3.42h5.766s3.24.052 3.24-3.148V3.202S18.28 0 11.913 0zM8.708 1.85a1.06 1.06 0 1 1 0 2.12 1.06 1.06 0 0 1 0-2.12zm3.2 12.65v3.15s0 3.67-3.34 3.67H3.02S0 21.42 0 24h8.66s5.66.3 5.66-5.02V14.5h-2.408z"/></svg>
-                    <span>Python</span>
-                </button>
-            </div>
-
-            <div class="mt-6 mb-8 max-w-2xl mx-auto">
-                <div class="platform-note">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z"/></svg>
-                    <span>Pre-built installers target x86_64 processors only. On ARM64 / aarch64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install lanmess</code> or install from source.</span>
-                </div>
-            </div>
-
-            <div class="relative max-w-2xl mx-auto mb-6">
-                <div id="tab-win" class="tab-panel" role="tabpanel" aria-labelledby="tab-win">
-                    <a href="https://github.com/virensahti-nl/lanmess-install/raw/main/LANMess-Setup.exe" download="LANMess-Setup.exe" rel="noopener noreferrer" class="dl-primary">
-                        <div class="dl-icon-wrap">
-                            <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        </div>
-                        <div class="dl-text">
-                            <span class="dl-title">Download for Windows</span>
-                            <span class="dl-sub">LANMess-Setup.exe · x86_64 only</span>
-                        </div>
-                        <svg class="dl-arrow w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                    </a>
-                </div>
-
-                <div id="tab-mac" class="tab-panel hidden-panel" role="tabpanel">
-                    <div class="cmd-box">
-                        <code><span class="cmd-prompt">$</span><span class="select-all">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/macos.sh | bash</span></code>
-                        <button type="button" class="copy-btn" data-copy="curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/macos.sh | bash">COPY</button>
-                    </div>
-                </div>
-
-                <div id="tab-linux" class="tab-panel hidden-panel" role="tabpanel">
-                    <div class="cmd-box">
-                        <code><span class="cmd-prompt">$</span><span class="select-all">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/linux.sh | bash</span></code>
-                        <button type="button" class="copy-btn" data-copy="curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/linux.sh | bash">COPY</button>
-                    </div>
-                </div>
-
-                <div id="tab-pip" class="tab-panel hidden-panel" role="tabpanel">
-                    <div class="cmd-box">
-                        <code><span class="cmd-prompt">$</span><span class="select-all">pip install lanmess</span></code>
-                        <button type="button" class="copy-btn" data-copy="pip install lanmess">COPY</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 </main>
 
-<footer class="border-t border-white/5 bg-[#050403] w-full relative z-10 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-3">
-                <span class="font-black text-xl text-white tracking-tighter inline-block pr-1" data-app-name>LANMess</span>
-                <span class="text-[10px] font-mono text-gray-600 border border-white/10 px-2 py-0.5 rounded" data-version>v1.1.14</span>
-            </div>
-            <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs sm:text-sm text-gray-500" aria-label="Footer">
-                <a href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition-colors">GitHub</a>
-                <a href="https://github.com/virensahti-nl/lanmess/releases" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition-colors">Releases</a>
-                <a href="https://github.com/virensahti-nl/lanmess/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition-colors">MIT License</a>
-            </nav>
-        </div>
-        <div class="mt-6 pt-6 border-t border-white/5 text-center">
-            <span class="text-[10px] sm:text-xs text-gray-600 font-mono tracking-wider">LOCAL NETWORK ONLY · NO CLOUD · NO TRACKERS</span>
-        </div>
-    </div>
+<footer>
+<div class="wrap foot">
+<div>LANMess <span data-version></span> · Local network only · No cloud · No trackers</div>
+<nav class="fl" aria-label="Footer">
+<a href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a href="https://github.com/virensahti-nl/lanmess/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+<a href="https://github.com/virensahti-nl/lanmess/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+</nav>
+</div>
 </footer>
 
 <script>
-const APP_CONFIG = Object.freeze({
-    name: 'LANMess',
-    version: '1.1.14',
-    defaultTab: 'win',
-    copyDurationMs: 1800,
-    primitives: [
-        { label: 'AES-256-GCM', highlight: true },
-        { label: 'X25519', highlight: false },
-        { label: 'ED25519', highlight: false },
-        { label: 'ARGON2ID', highlight: true },
-        { label: 'HKDF-SHA256', highlight: false },
-        { label: 'HMAC-CHAINS', highlight: false },
-        { label: 'HASH-RATCHET', highlight: true },
-        { label: 'TOTP-8', highlight: false },
-        { label: 'LOCAL-NETWORK', highlight: false },
-        { label: 'PBKDF2-600K', highlight: true },
-        { label: 'PANIC-WIPE', highlight: false },
-        { label: 'KEY-ROTATION', highlight: false },
-    ],
+const APP = { version: "1.1.14" };
+
+const features = [
+  ["Terminal native", "Built with Python and Textual. No web views or Electron overhead — keyboard shortcuts, slash commands, message history, and 500-message pagination."],
+  ["PIN lockout and auto-lock", "Escalating lockouts after 5 (30s), 10 (5m), 20 (1h), and 50 (24h) failed attempts, plus configurable auto-lock idle timeouts and PIN changes without migration."],
+  ["Audit log", "Security events are chained with HMAC-SHA256 inside the encrypted database so tampering or row deletion breaks chain verification."],
+  ["Auto discovery and Add by IP", "UDP beacons on port 50505 advertise rotating code tags every 2 seconds, while Add by IP (<code>I</code> / <code>/addip</code>) pins addresses for routed overlays or non-broadcast subnets."],
+  ["Safety numbers and blocking", "Compare 60-digit safety numbers out-of-band, enforce verified-only mode, and block unwanted peers persistently across contact deletions."],
+  ["Secure deletion", "SQLite runs in WAL mode with <code>PRAGMA secure_delete=ON</code>, row-bound AAD, and in-memory key clearing on lock, panic wipe, or shutdown."],
+  ["Panic password", "Stored as <code>v10:</code> authenticated AES-256-GCM ciphertext under Argon2id. Entering it at unlock wipes the database and companion SQLite files and exits immediately."],
+  ["Key rotation", "Generate fresh Ed25519 and X25519 keys on demand and broadcast a <code>ROTATE</code> frame signed with the old key. Undelivered rotations persist and can be retried."],
+  ["Typing and presence", "Presence probes run every 3 seconds and typing indicators throttle to once per 1.5 seconds. Both are Ed25519-signed control frames rather than ratchet-encrypted payloads."],
+  ["Outbox retry", "Timed-out messages queue in memory and retry every 10 seconds while a session is active, automatically dropping items for blocked or unverified contacts."],
+  ["Reply and react", "Use <code>/reply &lt;id&gt; &lt;text&gt;</code> and <code>/react &lt;id&gt; &lt;emoji&gt;</code> to sign message references directly inside the encrypted frame."],
+  ["Search all", "Press <code>Ctrl+F</code> to search decrypted messages across conversations (up to 50 results) or <code>/find &lt;text&gt;</code> within the active chat."]
+];
+
+const faq = [
+  { id: "setup", title: "Setup &amp; vault", items: [
+    [`What is the "Group Code" used for during setup?`, `The Group Code (12–256 characters) derives the shared network key via PBKDF2-HMAC-SHA256 with 600,000 iterations and salt <code>lanmess-group-key-v1</code>, which in turn derives the lookup key for discovery code tags and name hashes. Peers sharing the same group code can discover each other's rotating code tags.`],
+    [`What are the PIN strength requirements?`, `New and changed PINs must be 12–128 characters long, include lowercase, uppercase, a digit, and a symbol, contain at least 8 distinct characters, avoid four identical characters in a row, and avoid any substring pattern repeating three or more times.`],
+    [`What encryption is used for my local database?`, `Records in <code>~/.lanmess/lanmess.db</code> are encrypted with AES-256-GCM under a random 32-byte master key, with AAD bound to record context (including contact ID and row ID for messages). The master key is wrapped in the <code>vault</code> table using Argon2id (time=3, memory=64 MiB, parallelism=4).`],
+    [`What happens if I fail my PIN multiple times?`, `Failed attempts are tracked persistently in SQLite: 5 failures trigger a 30s lockout, 10 trigger 5m, 20 trigger 1h, and 50 trigger 24h. Restarting the app does not reset the lockout timer.`],
+    [`What is the Panic Password and how does it work?`, `Set from the Menu, it is stored as <code>v10:</code> + Base64 of <code>nonce || AES-256-GCM(Argon2id(pin, salt), 32-byte zero marker)</code>. Entering it at the unlock screen wipes the database, removes <code>-wal</code>, <code>-shm</code>, and <code>-journal</code> files, clears keys from memory, and exits.`]
+  ]},
+  { id: "network", title: "Networking &amp; discovery", items: [
+    [`Can I use LANMess over a VPN like Tailscale, WireGuard, or ZeroTier?`, `Yes. LANMess uses UDP port 50505 for beacons and TCP ports 50510–50600 for peer frames. Over routed overlays where broadcast does not reach peers, use <code>I</code> or <code>/addip</code> with the peer's IP, TCP port, and 8-digit code.`],
+    [`What happens if my peer's IP address changes?`, `Unpinned contacts update their IP from live discovery beacons (2s interval, 15s TTL) or from the source IP of verified incoming frames. Contacts added via Add by IP are marked <code>pinned=1</code> so their configured address is preserved.`],
+    [`How does the 8-digit "Add Code" work?`, `An 8-digit HMAC-SHA256 TOTP code rotates every 60 seconds from a 20-byte secret. Adding a peer sends a 32-byte challenge and HMAC proof over <code>"REQ" + name + challenge</code> using the code as key; the recipient checks both the current and previous 60-second window.`],
+    [`What ports do I need to allow in my firewall?`, `Allow UDP 50505 for discovery beacons and TCP 50510–50600 for peer connections (each instance binds one free TCP port in that range, or picks another automatically if busy on startup).`],
+    [`Does LANMess work across VLANs or subnets?`, `UDP broadcast on port 50505 stays within a broadcast domain unless routed or tunneled. Across subnets or VLANs, use Add by IP with a routable IP/port or connect through a VPN/overlay.`],
+    [`How do presence and typing indicators behave with respect to metadata?`, `Presence probes run every 3s (15s online window; 2 consecutive failures mark offline) and typing frames are throttled to once per 1.5s (3s display TTL). Both are signed with Ed25519 rather than wrapped in the message ratchet, so control-frame timing/metadata is visible to LAN observers.`],
+    [`How does the outbox retry queue work?`, `When a message times out (3s), it is queued in memory and retried every 10s while the session is established. Queued items for blocked or unverified contacts are dropped, and the in-memory queue clears on lock, stop, reset, or exit.`]
+  ]},
+  { id: "crypto", title: "Cryptography &amp; security", items: [
+    [`What are "Safety Numbers"?`, `A 60-digit fingerprint derived by sorting both peers' Ed25519 public keys, hashing their concatenation with SHA-256, and formatting the first 60 decimal digits into 5-digit groups. Verify it out-of-band before trusting a contact on an untrusted network.`],
+    [`How does the hash ratchet provide forward secrecy?`, `Each step derives a per-message key via HMAC-SHA256 with label <code>0x02</code> and advances the chain key via HMAC-SHA256 with label <code>0x01</code>, overwriting the prior chain state so past message keys are not re-derivable from a later state.`],
+    [`What does "Verified-only" mode enforce?`, `When enabled in the Menu, LANMess blocks starting chats, sending messages, and accepting incoming chat starts or messages unless the contact is marked verified.`],
+    [`What happens if signature or decryption verification fails on a message?`, `LANMess rejects the frame, logs <code>SIG_FAILURE</code> or <code>DEC_FAILURE</code> to the audit log, notifies you with an error, and leaves the ratchet state untouched without committing a message.`],
+    [`How does replay and gap protection work?`, `Incoming messages require a strictly increasing counter within a maximum gap of 1,000 steps, and control frames include a timestamp checked within a 60-second replay window.`],
+    [`How does key rotation work?`, `Key rotation generates new Ed25519 and X25519 keypairs, updates your encrypted identity, and sends a <code>ROTATE</code> frame signed with your previous Ed25519 key to non-blocked contacts. Undelivered rotations persist in <code>pending_rotates</code> until delivered or retried.`],
+    [`How does message padding work?`, `Plaintext is prefixed with a 4-byte big-endian byte length and padded with random bytes to a multiple of 256 bytes before AES-GCM encryption, hiding exact text lengths on the wire.`],
+    [`What rate limits protect against floods?`, `Add requests are rate-limited to one every 0.5s per peer IP and per sender name, and messages to one every 0.05s per peer IP, with each rate-limit table capped at 4,096 entries.`]
+  ]},
+  { id: "interface", title: "Interface &amp; commands", items: [
+    [`What is the difference between "/clear" and "/clearall"?`, `<code>/clear</code> (or <code>C</code>) deletes only your local messages with the selected contact. <code>/clearall</code> sends a clear request to the peer and clears both sides once they accept (<code>Y</code>).`],
+    [`How do I reset all local data?`, `Press <code>Ctrl+R</code> or choose "Reset everything (Ctrl+R)" in the Menu. It drops and recreates database tables at schema version 10, runs <code>VACUUM</code>, clears in-memory keys, and returns to setup.`],
+    [`What do the contact badges and statuses mean?`, `Unread counts show as <code>(n)</code> up to <code>(99+)</code>, <code>*</code> marks verified contacts, <code>●</code> indicates an established online peer, and status tags include <code>[active]</code>, <code>[legacy]</code>, <code>[waiting]</code>, <code>[accept?]</code>, <code>[chat req]</code>, <code>[clear?]</code>, and <code>[BLOCKED]</code>.`],
+    [`What is the maximum message length and frame limit?`, `Messages are capped at 8,192 characters, NUL bytes are rejected, and network frames are bounded to 64 KiB.`],
+    [`How do reply, reaction, deletion, and search commands work?`, `Use <code>/reply &lt;id&gt; &lt;text&gt;</code> and <code>/react &lt;id&gt; &lt;emoji&gt;</code> to reference message IDs, <code>/del &lt;id&gt;</code> or <code>/del</code> to delete local messages, <code>/find &lt;text&gt;</code> to filter the current chat, and <code>Ctrl+F</code> to search across all conversations.`]
+  ]},
+  { id: "trouble", title: "Troubleshooting", items: [
+    [`Why does a message queue in the outbox or fail to deliver?`, `If sending times out (3s) or cannot reach the peer, LANMess marks the peer offline and queues the message in memory for retry every 10s while the session is active. Check that the peer is running, on a reachable IP/subnet, and not blocking TCP ports 50510–50600.`],
+    [`Why does a contact show as offline or "[legacy]"?`, `Peers go offline after two failed presence probes or 15s of silence, or if presence is toggled off. A <code>[legacy]</code> state indicates a previous chat record without an active in-memory session; when presence confirms the peer is back, LANMess can initiate a fresh X25519 handshake or you can press <code>S</code>.`],
+    [`How does blocking work when a peer is deleted or re-added?`, `Blocked peers are stored in a separate <code>blocked</code> table and persist even if you delete the contact. Manage them via <code>/block</code>, <code>/unblock &lt;name&gt;</code>, <code>/blocked</code>, or the Menu.`],
+    [`What does an audit chain failure indicate?`, `Each row in <code>audit_log</code> links to the previous row's HMAC using a key derived from the master key (starting from 64 zeros). If <code>verify_audit_chain()</code> fails, rows were modified, reordered, or removed outside the application.`],
+    [`What happens on session idle vs. app idle?`, `App-wide inactivity triggers auto-lock when past the configured timeout (default 15 minutes; configurable in the Menu). Per-chat inactivity warns after 30 minutes without closing the session; use <code>/stop</code> or <code>T</code> to end a chat.`]
+  ]},
+  { id: "platform", title: "Platform &amp; compatibility", items: [
+    [`Which CPUs are supported by the pre-built installers?`, `Pre-built installers target x86_64. On ARM64 / aarch64 hardware (Apple Silicon, Windows on ARM, Raspberry Pi / ARM Linux), install Python 3.9+ and run <code>pip install lanmess</code> or install from source.`],
+    [`What dependencies does LANMess require?`, `LANMess requires Python 3.9+, <code>textual&gt;=0.52.0</code>, <code>cryptography&gt;=41.0.0</code>, and <code>argon2-cffi&gt;=23.1.0</code> (with <code>winotify</code> on Windows).`],
+    [`Why might antivirus software flag the Windows installer?`, `PyInstaller-packaged executables occasionally trigger heuristic false positives. You can inspect the source on GitHub or install directly via <code>pip install lanmess</code>.`],
+    [`Is there a mobile app?`, `There is no standalone mobile app, though you can run the terminal UI on Android inside Termux via <code>pip install lanmess</code> (with <code>termux-notification</code> support).`]
+  ]},
+  { id: "general", title: "General", items: [
+    [`Is LANMess free and open source?`, `Yes, LANMess is licensed under the MIT License with no accounts, subscriptions, or telemetry.`],
+    [`What happens if I forget my PIN?`, `There is no PIN recovery mechanism. Without the PIN to unwrap the master key via Argon2id, encrypted database records cannot be decrypted unless you restore a backup of <code>~/.lanmess</code> or reset the database.`],
+    [`How do upgrades and backups work?`, `Installing a newer version preserves <code>~/.lanmess/lanmess.db</code> and runs schema migrations automatically (current schema version is 10). Back up <code>~/.lanmess/lanmess.db</code> along with active <code>-wal</code> and <code>-shm</code> files; reading a backup still requires your PIN.`],
+    [`Does LANMess access files outside ~/.lanmess or run background services?`, `No. LANMess stores its data under <code>~/.lanmess</code> (directory mode <code>0700</code>, database mode <code>0600</code>) and runs only while the terminal app is open, without background daemons or telemetry endpoints.`]
+  ]}
+];
+
+const root = document.documentElement;
+const themeBtn = document.getElementById("theme");
+const themeMeta = document.getElementById("tc");
+
+function applyTheme(t) {
+  root.setAttribute("data-theme", t);
+  const label = t === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  themeBtn.setAttribute("aria-label", label);
+  themeBtn.title = label;
+  themeMeta.setAttribute("content", t === "dark" ? "#1b1b1b" : "#ffffff");
+}
+
+applyTheme(root.getAttribute("data-theme"));
+
+themeBtn.addEventListener("click", () => {
+  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("theme", next); } catch (e) {}
 });
 
-let activeTab = APP_CONFIG.defaultTab;
-const copyTimers = new WeakMap();
+window.addEventListener("storage", (e) => {
+  if (e.key === "theme" && (e.newValue === "light" || e.newValue === "dark")) applyTheme(e.newValue);
+});
 
-function hydrateMetadata() {
-    document.querySelectorAll('[data-app-name]').forEach((el) => {
-        el.textContent = APP_CONFIG.name;
+document.querySelectorAll("[data-version]").forEach((el) => {
+  el.textContent = "v" + APP.version;
+});
+
+document.getElementById("featureGrid").innerHTML = features
+  .map((f) => `<div class="card"><h3>${f[0]}</h3><p>${f[1]}</p></div>`)
+  .join("");
+
+const faqRoot = document.getElementById("faqList");
+faqRoot.innerHTML = faq
+  .map((g) =>
+    `<div class="fg" data-g="${g.id}"><h3 class="faqg">${g.title}</h3>` +
+    g.items.map((q) => `<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("") +
+    `</div>`
+  )
+  .join("");
+
+const search = document.getElementById("faqSearch");
+const chipsEl = document.getElementById("chips");
+const countEl = document.getElementById("faqCount");
+const emptyEl = document.getElementById("faqEmpty");
+const groups = Array.from(faqRoot.querySelectorAll(".fg"));
+const texts = new Map();
+faqRoot.querySelectorAll("details").forEach((d) => texts.set(d, d.textContent.toLowerCase()));
+let category = "all";
+
+chipsEl.innerHTML = [{ id: "all", title: "All" }]
+  .concat(faq.map((g) => ({ id: g.id, title: g.title })))
+  .map((c) => `<button type="button" class="chip" data-c="${c.id}" aria-pressed="${c.id === "all"}">${c.title}</button>`)
+  .join("");
+
+function filterFaq() {
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  groups.forEach((g) => {
+    const inCategory = category === "all" || g.dataset.g === category;
+    let visible = 0;
+    g.querySelectorAll("details").forEach((d) => {
+      const ok = inCategory && (!q || texts.get(d).includes(q));
+      d.hidden = !ok;
+      if (ok) visible++;
     });
-    document.querySelectorAll('[data-version]').forEach((el) => {
-        el.textContent = `v${APP_CONFIG.version}`;
-    });
+    g.hidden = visible === 0;
+    shown += visible;
+  });
+  countEl.textContent = shown + (shown === 1 ? " question" : " questions");
+  emptyEl.hidden = shown !== 0;
 }
 
-function renderMarquee() {
-    const container = document.getElementById('cryptoMarquee');
-    if (!container) return;
+chipsEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  category = b.dataset.c;
+  chipsEl.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+  filterFaq();
+});
 
-    const buildSet = () => {
-        const frag = document.createDocumentFragment();
-        APP_CONFIG.primitives.forEach((item) => {
-            const span = document.createElement('span');
-            span.textContent = item.label;
-            if (item.highlight) span.className = 'text-gold-400';
-            frag.appendChild(span);
+search.addEventListener("input", filterFaq);
+filterFaq();
 
-            const sep = document.createElement('span');
-            sep.textContent = '◆';
-            frag.appendChild(sep);
-        });
-        return frag;
-    };
+const menu = document.getElementById("menu");
+const links = document.getElementById("links");
 
-    container.replaceChildren(buildSet(), buildSet());
+function setMenu(open) {
+  links.classList.toggle("open", open);
+  menu.setAttribute("aria-expanded", String(open));
 }
 
-function initScrollReveal() {
-    const elements = document.querySelectorAll('.reveal');
-    if (!elements.length) return;
+menu.addEventListener("click", () => setMenu(!links.classList.contains("open")));
+links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
 
-    if (!('IntersectionObserver' in window)) {
-        elements.forEach((el) => el.classList.add('active'));
-        return;
-    }
+const navLinks = Array.from(links.querySelectorAll("a"));
 
-    const observer = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                entry.target.classList.add('active');
-                observer.unobserve(entry.target);
-            }
-        },
-        { root: null, rootMargin: '0px', threshold: 0.1 }
-    );
-
-    elements.forEach((el) => observer.observe(el));
+if ("IntersectionObserver" in window) {
+  const spy = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        navLinks.forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + en.target.id)));
+      });
+    },
+    { rootMargin: "-45% 0px -50% 0px" }
+  );
+  document.querySelectorAll("main section[id]").forEach((s) => spy.observe(s));
 }
 
-function initSmoothAnchors() {
-    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-        anchor.addEventListener('click', (event) => {
-            const href = anchor.getAttribute('href');
-            if (!href || href === '#' || href.length < 2) return;
-            const target = document.querySelector(href);
-            if (!target) return;
-            event.preventDefault();
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
+const tabs = Array.from(document.querySelectorAll(".tab"));
+
+function selectTab(tab) {
+  tabs.forEach((b) => {
+    const on = b === tab;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+    document.getElementById(b.dataset.p).hidden = !on;
+  });
 }
 
-function setOsTab(target) {
-    const tabs = Array.from(document.querySelectorAll('.os-tab'));
-    const indicator = document.getElementById('osIndicator');
-    const activeTabEl = tabs.find((t) => t.dataset.target === target) ?? tabs[0];
-    if (!activeTabEl || !indicator) return;
+tabs.forEach((b, i) => {
+  b.addEventListener("click", () => selectTab(b));
+  b.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const step = e.key === "ArrowRight" ? 1 : -1;
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    next.focus();
+    selectTab(next);
+  });
+});
 
-    activeTab = activeTabEl.dataset.target;
+selectTab(tabs[0]);
 
-    tabs.forEach((tab) => {
-        const isSelected = tab === activeTabEl;
-        tab.classList.toggle('active', isSelected);
-        tab.setAttribute('aria-selected', String(isSelected));
-    });
-
-    const firstRect = tabs[0].getBoundingClientRect();
-    const activeRect = activeTabEl.getBoundingClientRect();
-    indicator.style.width = `${activeRect.width}px`;
-    indicator.style.transform = `translateX(${activeRect.left - firstRect.left}px)`;
-
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('hidden-panel', panel.id !== `tab-${activeTab}`);
-    });
-}
-
-function initOsTabs() {
-    const tabs = Array.from(document.querySelectorAll('.os-tab'));
-    tabs.forEach((btn, idx) => {
-        btn.addEventListener('click', () => setOsTab(btn.dataset.target));
-        btn.addEventListener('keydown', (e) => {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-            e.preventDefault();
-            const delta = e.key === 'ArrowRight' ? 1 : -1;
-            const next = tabs[(idx + delta + tabs.length) % tabs.length];
-            next.focus();
-            setOsTab(next.dataset.target);
-        });
-    });
-
-    window.addEventListener('resize', () => setOsTab(activeTab), { passive: true });
-    window.addEventListener('load', () => setOsTab(activeTab), { once: true });
-    if (document.fonts?.ready) {
-        document.fonts.ready.then(() => setOsTab(activeTab));
-    }
-}
-
-async function writeToClipboard(text) {
-    if (navigator.clipboard?.writeText && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-    }
-
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    document.body.appendChild(textarea);
-    textarea.select();
+document.querySelectorAll(".copy").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const text = btn.previousElementSibling.querySelector(".c").textContent;
     try {
-        return document.execCommand('copy');
-    } finally {
-        document.body.removeChild(textarea);
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+    } catch (e) {
+      btn.textContent = "Press Ctrl+C";
     }
-}
-
-function initCopyButtons() {
-    document.querySelectorAll('.copy-btn').forEach((button) => {
-        button.addEventListener('click', async () => {
-            const text = button.dataset.copy ?? '';
-            if (!text) return;
-
-            try {
-                const ok = await writeToClipboard(text);
-                if (!ok) return;
-
-                const prevTimer = copyTimers.get(button);
-                if (prevTimer) clearTimeout(prevTimer);
-
-                button.classList.add('copied');
-                button.textContent = 'COPIED';
-
-                const timer = setTimeout(() => {
-                    button.classList.remove('copied');
-                    button.textContent = 'COPY';
-                    copyTimers.delete(button);
-                }, APP_CONFIG.copyDurationMs);
-
-                copyTimers.set(button, timer);
-            } catch {
-                // Clipboard access denied or unavailable
-            }
-        });
-    });
-}
-
-function init() {
-    hydrateMetadata();
-    renderMarquee();
-    initScrollReveal();
-    initSmoothAnchors();
-    initOsTabs();
-    initCopyButtons();
-    setOsTab(activeTab);
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-} else {
-    init();
-}
+    setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+  });
+});
 </script>
-
 </body>
 </html>
