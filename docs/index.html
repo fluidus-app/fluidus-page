@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LANMess</title>
+<title>Fluidus</title>
 <meta name="description" content="A LAN-native, end-to-end encrypted terminal messenger. No cloud, no accounts, zero telemetry. Built with X25519, AES-256-GCM, and Argon2id.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" id="tc">
-<meta property="og:title" content="LANMess — Local Encrypted Terminal Messenger">
+<meta property="og:title" content="Fluidus — Local Encrypted Terminal Messenger">
 <meta property="og:description" content="End-to-end encrypted messaging for your local network. No cloud, no accounts, no telemetry.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -192,9 +192,9 @@ section{padding:56px 0}
 
 <header>
 <div class="wrap bar">
-<a class="brand" href="#top">LANMess</a>
+<a class="brand" href="#top">Fluidus</a>
 <nav class="links" id="links" aria-label="Primary">
-<a href="#why">Why LANMess</a>
+<a href="#why">Why Fluidus</a>
 <a href="#how">How it works</a>
 <a href="#security">Security</a>
 <a href="#features">Features</a>
@@ -205,7 +205,7 @@ section{padding:56px 0}
 <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
 </button>
-<a class="btn sec s dl" href="https://github.com/virensahti-nl/lanmess/releases/latest" target="_blank" rel="noopener noreferrer">Latest release</a>
+<a class="btn sec s dl" href="https://github.com/virensahti-nl/fluidus/releases/latest" target="_blank" rel="noopener noreferrer">Latest release</a>
 <a class="btn s desktop-only" href="#install">Install</a>
 <button type="button" class="btn sec s menu" id="menu" aria-expanded="false" aria-controls="links">Menu</button>
 </div>
@@ -219,10 +219,10 @@ section{padding:56px 0}
 <div>
 <p class="eyebrow">Open source · MIT license · <span data-version></span></p>
 <h1>Discover what real privacy means.</h1>
-<p class="lead">LANMess is an end-to-end encrypted messenger for the terminal. It runs on your LAN or routed overlay with no cloud servers, no accounts, and no telemetry.</p>
+<p class="lead">Fluidus is an end-to-end encrypted messenger for the terminal. It runs on your LAN or routed overlay with no cloud servers, no accounts, and no telemetry.</p>
 <div class="cta">
-<a class="btn mobile-only" href="#install">Install LANMess</a>
-<a class="btn sec" href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+<a class="btn mobile-only" href="#install">Install Fluidus</a>
+<a class="btn sec" href="https://github.com/virensahti-nl/fluidus" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
 </div>
 </div>
 <aside class="glance" aria-label="At a glance">
@@ -259,11 +259,11 @@ section{padding:56px 0}
 
 <section id="why">
 <div class="wrap">
-<h2>Why LANMess</h2>
-<p class="sub">Most messengers depend on central servers and external accounts. LANMess keeps discovery, sessions, and storage under your control.</p>
+<h2>Why Fluidus</h2>
+<p class="sub">Most messengers depend on central servers and external accounts. Fluidus keeps discovery, sessions, and storage under your control.</p>
 <div class="tw">
 <table>
-<thead><tr><th>Requirement</th><th>LANMess</th><th>Typical cloud messengers</th></tr></thead>
+<thead><tr><th>Requirement</th><th>Fluidus</th><th>Typical cloud messengers</th></tr></thead>
 <tbody>
 <tr><td>Internet connection required</td><td>No (LAN or overlay)</td><td>Yes</td></tr>
 <tr><td>Where data travels</td><td>Your network or overlay only</td><td>Provider servers</td></tr>
@@ -285,7 +285,7 @@ section{padding:56px 0}
 <h2>How it works</h2>
 <p class="sub">From vault creation to ratcheted, encrypted messages.</p>
 <div class="grid">
-<div class="card"><div class="num">01</div><h3>Vault creation</h3><p>On first launch, you enter your display name, a shared group code (12–256 chars), and a strong PIN (min 12 chars with lower, upper, digit, and symbol). LANMess generates a random 32-byte master key and wraps it with Argon2id (time=3, memory=64 MiB, parallelism=4).</p></div>
+<div class="card"><div class="num">01</div><h3>Vault creation</h3><p>On first launch, you enter your display name, a shared group code (12–256 chars), and a strong PIN (min 12 chars with lower, upper, digit, and symbol). Fluidus generates a random 32-byte master key and wraps it with Argon2id (time=3, memory=64 MiB, parallelism=4).</p></div>
 <div class="card"><div class="num">02</div><h3>Peer discovery</h3><p>Instances broadcast UDP beacons on port 50505 every 2 seconds carrying current and previous TOTP-derived code tags and public keys. Peers expire after 15 seconds without a beacon, or you can add directly by IP and TCP port (50510–50600).</p></div>
 <div class="card"><div class="num">03</div><h3>Secure adding</h3><p>To add a peer, you enter their rotating 8-digit TOTP code (60s window). Your request includes a 32-byte challenge and an HMAC-SHA256 proof over the code, verified against the current and previous 60-second window without exposing the code itself.</p></div>
 <div class="card"><div class="num">04</div><h3>Encrypted chat</h3><p>Starting a chat runs an ephemeral X25519 exchange and derives independent send and receive hash chains via HKDF-SHA256. Each message is padded to 256-byte blocks, encrypted with AES-256-GCM, and signed with Ed25519.</p></div>
@@ -346,14 +346,14 @@ section{padding:56px 0}
 <h2>Features</h2>
 <p class="sub">A complete suite of security and usability features built into the terminal interface.</p>
 <div class="grid" id="featureGrid"></div>
-<div class="note"><strong>What LANMess is not:</strong> no file transfer, no images, no group chats, no native mobile app, no PIN recovery, no chat history export, no cross-VLAN UDP broadcast without a VPN, overlay, or Add by IP, and no ratchet encryption on signed presence and typing frames.</div>
+<div class="note"><strong>What Fluidus is not:</strong> no file transfer, no images, no group chats, no native mobile app, no PIN recovery, no chat history export, no cross-VLAN UDP broadcast without a VPN, overlay, or Add by IP, and no ratchet encryption on signed presence and typing frames.</div>
 </div>
 </section>
 
 <section id="faq">
 <div class="wrap narrow">
 <h2>Frequently asked questions</h2>
-<p class="sub" style="margin-bottom:28px">Technical details drawn directly from the LANMess source code.</p>
+<p class="sub" style="margin-bottom:28px">Technical details drawn directly from the Fluidus source code.</p>
 <div class="sw">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
 <label class="sr" for="faqSearch">Search questions</label>
@@ -368,7 +368,7 @@ section{padding:56px 0}
 
 <section id="install" class="alt">
 <div class="wrap narrow">
-<h2>Install LANMess</h2>
+<h2>Install Fluidus</h2>
 <p class="sub">Free and open source. No accounts, no subscriptions, no telemetry.</p>
 <div class="tabs" role="tablist" aria-label="Platform">
 <button type="button" class="tab" role="tab" id="t-win" data-p="p-win" aria-controls="p-win" aria-selected="true">Windows</button>
@@ -379,23 +379,23 @@ section{padding:56px 0}
 </div>
 <div id="p-win" role="tabpanel" aria-labelledby="t-win">
 <div class="dlrow">
-<a class="btn" href="https://github.com/virensahti-nl/lanmess-install/raw/main/LANMess-Setup.exe" download="LANMess-Setup.exe" rel="noopener noreferrer">Download for Windows</a>
-<span>LANMess-Setup.exe · x86_64</span>
+<a class="btn" href="https://github.com/virensahti-nl/fluidus-install/raw/main/Fluidus-Setup.exe" download="Fluidus-Setup.exe" rel="noopener noreferrer">Download for Windows</a>
+<span>Fluidus-Setup.exe · x86_64</span>
 </div>
 </div>
 <div id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/macos.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/macos.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/linux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/linux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-termux" role="tabpanel" aria-labelledby="t-termux" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/lanmess-install/main/termux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">curl -sSL https://raw.githubusercontent.com/virensahti-nl/fluidus-install/main/termux.sh | bash</span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
 <div id="p-pip" role="tabpanel" aria-labelledby="t-pip" hidden>
-<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">pip install lanmess</span></code><button type="button" class="btn sec s copy">Copy</button></div>
+<div class="cmd"><code><span aria-hidden="true">$ </span><span class="c">pip install fluidus</span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
-<div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install lanmess</code> or install from source.</div>
+<div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install fluidus</code> or install from source.</div>
 </div>
 </section>
 
@@ -403,17 +403,17 @@ section{padding:56px 0}
 
 <footer>
 <div class="wrap foot">
-<div>LANMess <span data-version></span> · Local network only · No cloud · No trackers</div>
+<div>Fluidus <span data-version></span> · Local network only · No cloud · No trackers</div>
 <nav class="fl" aria-label="Footer">
-<a href="https://github.com/virensahti-nl/lanmess" target="_blank" rel="noopener noreferrer">GitHub</a>
-<a href="https://github.com/virensahti-nl/lanmess/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-<a href="https://github.com/virensahti-nl/lanmess/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+<a href="https://github.com/virensahti-nl/fluidus" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a href="https://github.com/virensahti-nl/fluidus/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+<a href="https://github.com/virensahti-nl/fluidus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
 </nav>
 </div>
 </footer>
 
 <script>
-const APP = { version: "1.1.14" };
+const APP = { version: "1.0.0" };
 
 const features = [
   ["Terminal native", "Built with Python and Textual. No web views or Electron overhead — keyboard shortcuts, slash commands, message history, and 500-message pagination."],
@@ -432,26 +432,26 @@ const features = [
 
 const faq = [
   { id: "setup", title: "Setup &amp; vault", items: [
-    [`What is the "Group Code" used for during setup?`, `The Group Code (12–256 characters) derives the shared network key via PBKDF2-HMAC-SHA256 with 600,000 iterations and salt <code>lanmess-group-key-v1</code>, which in turn derives the lookup key for discovery code tags and name hashes. Peers sharing the same group code can discover each other's rotating code tags.`],
+    [`What is the "Group Code" used for during setup?`, `The Group Code (12–256 characters) derives the shared network key via PBKDF2-HMAC-SHA256 with 600,000 iterations and salt <code>fluidus-group-key-v1</code>, which in turn derives the lookup key for discovery code tags and name hashes. Peers sharing the same group code can discover each other's rotating code tags.`],
     [`What are the PIN strength requirements?`, `New and changed PINs must be 12–128 characters long, include lowercase, uppercase, a digit, and a symbol, contain at least 8 distinct characters, avoid four identical characters in a row, and avoid any substring pattern repeating three or more times.`],
-    [`What encryption is used for my local database?`, `Records in <code>~/.lanmess/lanmess.db</code> are encrypted with AES-256-GCM under a random 32-byte master key, with AAD bound to record context (including contact ID and row ID for messages). The master key is wrapped in the <code>vault</code> table using Argon2id (time=3, memory=64 MiB, parallelism=4).`],
+    [`What encryption is used for my local database?`, `Records in <code>~/.fluidus/fluidus.db</code> are encrypted with AES-256-GCM under a random 32-byte master key, with AAD bound to record context (including contact ID and row ID for messages). The master key is wrapped in the <code>vault</code> table using Argon2id (time=3, memory=64 MiB, parallelism=4).`],
     [`What happens if I fail my PIN multiple times?`, `Failed attempts are tracked persistently in SQLite: 5 failures trigger a 30s lockout, 10 trigger 5m, 20 trigger 1h, and 50 trigger 24h. Restarting the app does not reset the lockout timer.`],
     [`What is the Panic Password and how does it work?`, `Set from the Menu, it is stored as <code>v10:</code> + Base64 of <code>nonce || AES-256-GCM(Argon2id(pin, salt), 32-byte zero marker)</code>. Entering it at the unlock screen wipes the database, removes <code>-wal</code>, <code>-shm</code>, and <code>-journal</code> files, clears keys from memory, and exits.`]
   ]},
   { id: "network", title: "Networking &amp; discovery", items: [
-    [`Can I use LANMess over a VPN like Tailscale, WireGuard, or ZeroTier?`, `Yes. LANMess uses UDP port 50505 for beacons and TCP ports 50510–50600 for peer frames. Over routed overlays where broadcast does not reach peers, use <code>I</code> or <code>/addip</code> with the peer's IP, TCP port, and 8-digit code.`],
+    [`Can I use Fluidus over a VPN like Tailscale, WireGuard, or ZeroTier?`, `Yes. Fluidus uses UDP port 50505 for beacons and TCP ports 50510–50600 for peer frames. Over routed overlays where broadcast does not reach peers, use <code>I</code> or <code>/addip</code> with the peer's IP, TCP port, and 8-digit code.`],
     [`What happens if my peer's IP address changes?`, `Unpinned contacts update their IP from live discovery beacons (2s interval, 15s TTL) or from the source IP of verified incoming frames. Contacts added via Add by IP are marked <code>pinned=1</code> so their configured address is preserved.`],
     [`How does the 8-digit "Add Code" work?`, `An 8-digit HMAC-SHA256 TOTP code rotates every 60 seconds from a 20-byte secret. Adding a peer sends a 32-byte challenge and HMAC proof over <code>"REQ" + name + challenge</code> using the code as key; the recipient checks both the current and previous 60-second window.`],
     [`What ports do I need to allow in my firewall?`, `Allow UDP 50505 for discovery beacons and TCP 50510–50600 for peer connections (each instance binds one free TCP port in that range, or picks another automatically if busy on startup).`],
-    [`Does LANMess work across VLANs or subnets?`, `UDP broadcast on port 50505 stays within a broadcast domain unless routed or tunneled. Across subnets or VLANs, use Add by IP with a routable IP/port or connect through a VPN/overlay.`],
+    [`Does Fluidus work across VLANs or subnets?`, `UDP broadcast on port 50505 stays within a broadcast domain unless routed or tunneled. Across subnets or VLANs, use Add by IP with a routable IP/port or connect through a VPN/overlay.`],
     [`How do presence and typing indicators behave with respect to metadata?`, `Presence probes run every 3s (15s online window; 2 consecutive failures mark offline) and typing frames are throttled to once per 1.5s (3s display TTL). Both are signed with Ed25519 rather than wrapped in the message ratchet, so control-frame timing/metadata is visible to LAN observers.`],
     [`How does the outbox retry queue work?`, `When a message times out (3s), it is queued in memory and retried every 10s while the session is established. Queued items for blocked or unverified contacts are dropped, and the in-memory queue clears on lock, stop, reset, or exit.`]
   ]},
   { id: "crypto", title: "Cryptography &amp; security", items: [
     [`What are "Safety Numbers"?`, `A 60-digit fingerprint derived by sorting both peers' Ed25519 public keys, hashing their concatenation with SHA-256, and formatting the first 60 decimal digits into 5-digit groups. Verify it out-of-band before trusting a contact on an untrusted network.`],
     [`How does the hash ratchet provide forward secrecy?`, `Each step derives a per-message key via HMAC-SHA256 with label <code>0x02</code> and advances the chain key via HMAC-SHA256 with label <code>0x01</code>, overwriting the prior chain state so past message keys are not re-derivable from a later state.`],
-    [`What does "Verified-only" mode enforce?`, `When enabled in the Menu, LANMess blocks starting chats, sending messages, and accepting incoming chat starts or messages unless the contact is marked verified.`],
-    [`What happens if signature or decryption verification fails on a message?`, `LANMess rejects the frame, logs <code>SIG_FAILURE</code> or <code>DEC_FAILURE</code> to the audit log, notifies you with an error, and leaves the ratchet state untouched without committing a message.`],
+    [`What does "Verified-only" mode enforce?`, `When enabled in the Menu, Fluidus blocks starting chats, sending messages, and accepting incoming chat starts or messages unless the contact is marked verified.`],
+    [`What happens if signature or decryption verification fails on a message?`, `Fluidus rejects the frame, logs <code>SIG_FAILURE</code> or <code>DEC_FAILURE</code> to the audit log, notifies you with an error, and leaves the ratchet state untouched without committing a message.`],
     [`How does replay and gap protection work?`, `Incoming messages require a strictly increasing counter within a maximum gap of 1,000 steps, and control frames include a timestamp checked within a 60-second replay window.`],
     [`How does key rotation work?`, `Key rotation generates new Ed25519 and X25519 keypairs, updates your encrypted identity, and sends a <code>ROTATE</code> frame signed with your previous Ed25519 key to non-blocked contacts. Undelivered rotations persist in <code>pending_rotates</code> until delivered or retried.`],
     [`How does message padding work?`, `Plaintext is prefixed with a 4-byte big-endian byte length and padded with random bytes to a multiple of 256 bytes before AES-GCM encryption, hiding exact text lengths on the wire.`],
@@ -465,23 +465,23 @@ const faq = [
     [`How do reply, reaction, deletion, and search commands work?`, `Use <code>/reply &lt;id&gt; &lt;text&gt;</code> and <code>/react &lt;id&gt; &lt;emoji&gt;</code> to reference message IDs, <code>/del &lt;id&gt;</code> or <code>/del</code> to delete local messages, <code>/find &lt;text&gt;</code> to filter the current chat, and <code>Ctrl+F</code> to search across all conversations.`]
   ]},
   { id: "trouble", title: "Troubleshooting", items: [
-    [`Why does a message queue in the outbox or fail to deliver?`, `If sending times out (3s) or cannot reach the peer, LANMess marks the peer offline and queues the message in memory for retry every 10s while the session is active. Check that the peer is running, on a reachable IP/subnet, and not blocking TCP ports 50510–50600.`],
-    [`Why does a contact show as offline or "[legacy]"?`, `Peers go offline after two failed presence probes or 15s of silence, or if presence is toggled off. A <code>[legacy]</code> state indicates a previous chat record without an active in-memory session; when presence confirms the peer is back, LANMess can initiate a fresh X25519 handshake or you can press <code>S</code>.`],
+    [`Why does a message queue in the outbox or fail to deliver?`, `If sending times out (3s) or cannot reach the peer, Fluidus marks the peer offline and queues the message in memory for retry every 10s while the session is active. Check that the peer is running, on a reachable IP/subnet, and not blocking TCP ports 50510–50600.`],
+    [`Why does a contact show as offline or "[legacy]"?`, `Peers go offline after two failed presence probes or 15s of silence, or if presence is toggled off. A <code>[legacy]</code> state indicates a previous chat record without an active in-memory session; when presence confirms the peer is back, Fluidus can initiate a fresh X25519 handshake or you can press <code>S</code>.`],
     [`How does blocking work when a peer is deleted or re-added?`, `Blocked peers are stored in a separate <code>blocked</code> table and persist even if you delete the contact. Manage them via <code>/block</code>, <code>/unblock &lt;name&gt;</code>, <code>/blocked</code>, or the Menu.`],
     [`What does an audit chain failure indicate?`, `Each row in <code>audit_log</code> links to the previous row's HMAC using a key derived from the master key (starting from 64 zeros). If <code>verify_audit_chain()</code> fails, rows were modified, reordered, or removed outside the application.`],
     [`What happens on session idle vs. app idle?`, `App-wide inactivity triggers auto-lock when past the configured timeout (default 15 minutes; configurable in the Menu). Per-chat inactivity warns after 30 minutes without closing the session; use <code>/stop</code> or <code>T</code> to end a chat.`]
   ]},
   { id: "platform", title: "Platform &amp; compatibility", items: [
-    [`Which CPUs are supported by the pre-built installers?`, `Pre-built installers target x86_64. On ARM64 / aarch64 hardware (Apple Silicon, Windows on ARM, Raspberry Pi / ARM Linux), install Python 3.9+ and run <code>pip install lanmess</code> or install from source.`],
-    [`What dependencies does LANMess require?`, `LANMess requires Python 3.9+, <code>textual&gt;=0.52.0</code>, <code>cryptography&gt;=41.0.0</code>, and <code>argon2-cffi&gt;=23.1.0</code> (with <code>winotify</code> on Windows).`],
-    [`Why might antivirus software flag the Windows installer?`, `PyInstaller-packaged executables occasionally trigger heuristic false positives. You can inspect the source on GitHub or install directly via <code>pip install lanmess</code>.`],
-    [`Is there a mobile app?`, `There is no standalone mobile app, though you can run the terminal UI on Android inside Termux via <code>pip install lanmess</code> (with <code>termux-notification</code> support).`]
+    [`Which CPUs are supported by the pre-built installers?`, `Pre-built installers target x86_64. On ARM64 / aarch64 hardware (Apple Silicon, Windows on ARM, Raspberry Pi / ARM Linux), install Python 3.9+ and run <code>pip install fluidus</code> or install from source.`],
+    [`What dependencies does Fluidus require?`, `Fluidus requires Python 3.9+, <code>textual&gt;=0.52.0</code>, <code>cryptography&gt;=41.0.0</code>, and <code>argon2-cffi&gt;=23.1.0</code> (with <code>winotify</code> on Windows).`],
+    [`Why might antivirus software flag the Windows installer?`, `PyInstaller-packaged executables occasionally trigger heuristic false positives. You can inspect the source on GitHub or install directly via <code>pip install fluidus</code>.`],
+    [`Is there a mobile app?`, `There is no standalone mobile app, though you can run the terminal UI on Android inside Termux via <code>pip install fluidus</code> (with <code>termux-notification</code> support).`]
   ]},
   { id: "general", title: "General", items: [
-    [`Is LANMess free and open source?`, `Yes, LANMess is licensed under the MIT License with no accounts, subscriptions, or telemetry.`],
-    [`What happens if I forget my PIN?`, `There is no PIN recovery mechanism. Without the PIN to unwrap the master key via Argon2id, encrypted database records cannot be decrypted unless you restore a backup of <code>~/.lanmess</code> or reset the database.`],
-    [`How do upgrades and backups work?`, `Installing a newer version preserves <code>~/.lanmess/lanmess.db</code> and runs schema migrations automatically (current schema version is 10). Back up <code>~/.lanmess/lanmess.db</code> along with active <code>-wal</code> and <code>-shm</code> files; reading a backup still requires your PIN.`],
-    [`Does LANMess access files outside ~/.lanmess or run background services?`, `No. LANMess stores its data under <code>~/.lanmess</code> (directory mode <code>0700</code>, database mode <code>0600</code>) and runs only while the terminal app is open, without background daemons or telemetry endpoints.`]
+    [`Is Fluidus free and open source?`, `Yes, Fluidus is licensed under the MIT License with no accounts, subscriptions, or telemetry.`],
+    [`What happens if I forget my PIN?`, `There is no PIN recovery mechanism. Without the PIN to unwrap the master key via Argon2id, encrypted database records cannot be decrypted unless you restore a backup of <code>~/.fluidus</code> or reset the database.`],
+    [`How do upgrades and backups work?`, `Installing a newer version preserves <code>~/.fluidus/fluidus.db</code> and runs schema migrations automatically (current schema version is 10). Back up <code>~/.fluidus/fluidus.db</code> along with active <code>-wal</code> and <code>-shm</code> files; reading a backup still requires your PIN.`],
+    [`Does Fluidus access files outside ~/.fluidus or run background services?`, `No. Fluidus stores its data under <code>~/.fluidus</code> (directory mode <code>0700</code>, database mode <code>0600</code>) and runs only while the terminal app is open, without background daemons or telemetry endpoints.`]
   ]}
 ];
 
