@@ -395,7 +395,7 @@ section{padding:56px 0}
 <div id="p-pip" role="tabpanel" aria-labelledby="t-pip" hidden>
 <div class="cmd"><code><span aria-hidden="true">$ </span><span class="c" data-cmd="pip"></span></code><button type="button" class="btn sec s copy">Copy</button></div>
 </div>
-<div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>pip install fluidus</code> or install from source.</div>
+<div class="note">Pre-built installers target x86_64 processors only. On ARM64 systems (Apple Silicon, Windows on ARM, ARM Linux), install Python 3.9+ and use <code>python -m pip install fluidus</code> or install from source.</div>
 </div>
 </section>
 
@@ -425,10 +425,10 @@ const urls = {
   windows: `https://github.com/${APP.owner}/${APP.installRepo}/raw/main/Fluidus-Setup.exe`
 };
 const cmds = {
-  macos: `curl -sSL ${RAW}/macos.sh | bash`,
-  linux: `curl -sSL ${RAW}/linux.sh | bash`,
-  termux: `curl -sSL ${RAW}/termux.sh | bash`,
-  pip: "pip install fluidus"
+  macos: `curl -sSL ${RAW}/macos/macos.sh | bash`,
+  linux: `curl -sSL ${RAW}/linux/linux.sh | bash`,
+  termux: `curl -sSL ${RAW}/termux/termux.sh | bash`,
+  pip: "python -m pip install fluidus"
 };
 
 document.querySelectorAll("[data-link]").forEach((el) => {
